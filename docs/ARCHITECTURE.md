@@ -207,3 +207,35 @@ Full operational guide: `docs/UPDATES.md`.
   - Signs uploaded releases and stores them as drafts, published only after testing.
   - Serves a rate-limited JSON API; every check-in is logged.
   - Never part of hospital packages.
+
+## 13. Phase 8 design notes (privacy, security, backups)
+
+Operational guides: `docs/PRIVACY_CONFIG.md`, `docs/SECURITY.md`, `docs/BACKUP_RESTORE.md`, `docs/THIRD_PARTY.md`.
+
+- **Legal pages** (`app/Privacy/LegalPages.php`, table `legal_pages`):
+  - Defaults come from `database/legal-templates/*.md`, written as factual descriptions of MediFlow with the hospital's legal choices left as bracketed items.
+  - Nothing is public until the hospital publishes it, and publishing is refused while the draft notice remains.
+  - The renderer accepts a deliberately tiny Markdown subset. It escapes first, then adds headings, lists, bold and `https://` links, so stored content can never inject HTML.
+- **Cookie consent** (`CookieConsent`):
+  - The `mf_consent` cookie holds `v1.prefs.0|1`. The format avoids `=` so PHP stores it unencoded and `app.js` can read it.
+  - `app.js` writes local storage only with consent and clears it on reject.
+  - The banner and settings page are plain forms, so they work without JavaScript.
+- **Consent ledger** (`patient_consents`):
+  - Append-only; the newest row per purpose is current, and only real changes are written.
+  - Care is never consent-based here. Consents cover optional communications only.
+  - The unsubscribe link is stateless: an HMAC of the patient id with the app key.
+- **Exports** (`PatientExport`):
+  - Two scopes: `portal` (exactly what the patient already sees) and `full` (needs `privacy.manage` + `clinical.view` plus a recorded reason).
+  - JSON, audited.
+- **Retention:** automatic deletion is limited to operational data. Clinical, billing and audit data are only *listed* for human review. Deleting health records automatically is a legal decision software should not make.
+- **MFA** (`app/Auth/Totp.php`, `app/Auth/Mfa.php`):
+  - After a correct password the session holds only `_mfa` (uid, session version, UA hash, timestamp; 5 minutes). `Auth::login()` runs after the second factor.
+  - Replay protection uses `UPDATE … WHERE mfa_last_step < ?`, so two concurrent requests with the same code cannot both succeed. Recovery codes are consumed the same way (compare-and-swap on the JSON column).
+  - Role requirement is enforced in the `auth` middleware, next to forced password change.
+- **Encrypted backups** (`app/Backup/BackupCipher.php`, `BackupManager.php`):
+  - Own streaming format, because no library is assumed on cPanel. AES-256-GCM, 1 MiB chunks, AAD = header + index + final flag; truncation and re-ordering are detected.
+  - PBKDF2 master key from the hospital passphrase, then a per-file HKDF subkey (random file id), so random 96-bit nonces are never reused across many backups under one key.
+  - The derived key is kept encrypted with the app key for cron. This trades "server compromise reveals the backup key" (the attacker would already hold the live database) for unattended backups. Copies taken off the server stay protected by the passphrase.
+  - A run is serialised with `flock`. Rows left `running` by a crash are marked failed on the next run.
+  - The database dump is taken while the backup's own history row says "running", so `bin/restore.php` completes that row after restoring.
+  - Restores are CLI-only (`bin/restore.php`).

@@ -6,11 +6,13 @@
 
 use MediFlow\Controllers\AccountController;
 use MediFlow\Controllers\AppointmentController;
+use MediFlow\Controllers\BackupController;
 use MediFlow\Controllers\BillingController;
 use MediFlow\Controllers\PaystackController;
 use MediFlow\Controllers\PharmacyController;
 use MediFlow\Controllers\PortalAdminController;
 use MediFlow\Controllers\PortalController;
+use MediFlow\Controllers\PrivacyController;
 use MediFlow\Controllers\ReportController;
 use MediFlow\Controllers\ClinicalController;
 use MediFlow\Controllers\ConsultationController;
@@ -35,6 +37,13 @@ $router->get('/branding/logo', [BrandingController::class, 'logo']);
 // Public payment endpoints: no sign-in (the payer may be on their own phone). Server-side verification only.
 $router->get('/payments/paystack/callback', [PaystackController::class, 'callback']);
 $router->post('/webhooks/paystack', [PaystackController::class, 'webhook']);
+
+// Public privacy pages: legal pages, cookie choice, unsubscribe link (signed, no sign-in needed).
+$router->get('/legal/{slug}', [PrivacyController::class, 'legalShow']);
+$router->get('/cookie-settings', [PrivacyController::class, 'cookieSettings']);
+$router->post('/consent', [PrivacyController::class, 'consent']);
+$router->get('/unsubscribe/{id}/{sig}', [PrivacyController::class, 'unsubscribe']);
+$router->post('/unsubscribe/{id}/{sig}', [PrivacyController::class, 'unsubscribe']);
 
 // ---------- Patient portal (separate auth guard; patient id always from the portal session) ----------
 $router->get('/portal', [PortalController::class, 'entry']);
@@ -61,12 +70,16 @@ $router->group(['portal'], function ($r) {
     $r->get('/portal/profile', [PortalController::class, 'profile']);
     $r->post('/portal/password', [PortalController::class, 'changePassword']);
     $r->get('/portal/requests', [PortalController::class, 'requests']);
+    $r->post('/portal/consents', [PrivacyController::class, 'portalConsents']);
+    $r->post('/portal/export', [PrivacyController::class, 'portalExport']);
     $r->post('/portal/requests', [PortalController::class, 'submitRequest']);
 });
 
 $router->group(['guest'], function ($r) {
     $r->get('/login', [AuthController::class, 'showLogin']);
     $r->post('/login', [AuthController::class, 'login']);
+    $r->get('/login/mfa', [AuthController::class, 'showMfa']);
+    $r->post('/login/mfa', [AuthController::class, 'verifyMfa']);
 });
 
 $router->group(['auth'], function ($r) {
@@ -79,6 +92,11 @@ $router->group(['auth'], function ($r) {
     $r->get('/account/password', [AccountController::class, 'showPassword']);
     $r->post('/account/password', [AccountController::class, 'updatePassword']);
     $r->post('/account/logout-everywhere', [AccountController::class, 'logoutEverywhere']);
+    $r->get('/account/mfa', [AccountController::class, 'mfa']);
+    $r->post('/account/mfa/start', [AccountController::class, 'mfaStart']);
+    $r->post('/account/mfa/confirm', [AccountController::class, 'mfaConfirm']);
+    $r->post('/account/mfa/recovery', [AccountController::class, 'mfaRecovery']);
+    $r->post('/account/mfa/disable', [AccountController::class, 'mfaDisable']);
 
     $r->get('/system/update', [SystemController::class, 'showUpdate']);
     $r->post('/system/update', [SystemController::class, 'runUpdate']);
@@ -143,6 +161,12 @@ $router->group(['auth'], function ($r) {
     $r->post('/system/licence/connection', [LicenceController::class, 'saveConnection'], ['perm:updates.manage']);
     $r->post('/system/licence/check', [LicenceController::class, 'checkOnline'], ['perm:updates.manage']);
     $r->post('/system/licence/install', [LicenceController::class, 'install'], ['perm:updates.manage']);
+    $r->get('/system/backups', [BackupController::class, 'index'], ['perm:backups.manage']);
+    $r->post('/system/backups/run', [BackupController::class, 'run'], ['perm:backups.manage']);
+    $r->post('/system/backups/passphrase', [BackupController::class, 'setPassphrase'], ['perm:backups.manage']);
+    $r->post('/system/backups/schedule', [BackupController::class, 'saveSchedule'], ['perm:backups.manage']);
+    $r->post('/system/backups/{id}/verify', [BackupController::class, 'verify'], ['perm:backups.manage']);
+    $r->post('/system/backups/{id}/download', [BackupController::class, 'download'], ['perm:backups.manage']);
     $r->get('/system/updates', [UpdateController::class, 'index'], ['perm:updates.manage']);
     $r->post('/system/updates/check', [UpdateController::class, 'check'], ['perm:updates.manage']);
     $r->post('/system/updates/upload', [UpdateController::class, 'upload'], ['perm:updates.manage']);
@@ -159,6 +183,24 @@ $router->group(['auth'], function ($r) {
     $r->get('/privacy/requests/{id}', [PortalAdminController::class, 'dataRequest'], ['perm:privacy.manage']);
     $r->post('/privacy/requests/{id}', [PortalAdminController::class, 'updateDataRequest'], ['perm:privacy.manage']);
     $r->post('/patients/{id}/data-requests', [PortalAdminController::class, 'logDataRequest'], ['perm:privacy.manage']);
+
+    // Data protection (Phase 8)
+    $r->get('/privacy', [PrivacyController::class, 'hub'], ['perm:privacy.manage']);
+    $r->post('/privacy/settings', [PrivacyController::class, 'saveSettings'], ['perm:privacy.manage']);
+    $r->get('/privacy/legal', [PrivacyController::class, 'legalIndex'], ['perm:privacy.manage']);
+    $r->get('/privacy/legal/{slug}', [PrivacyController::class, 'legalEdit'], ['perm:privacy.manage']);
+    $r->post('/privacy/legal/{slug}', [PrivacyController::class, 'legalSave'], ['perm:privacy.manage']);
+    $r->get('/privacy/processing', [PrivacyController::class, 'processing'], ['perm:privacy.manage']);
+    $r->post('/privacy/processing', [PrivacyController::class, 'saveProcessing'], ['perm:privacy.manage']);
+    $r->post('/privacy/processing/{id}', [PrivacyController::class, 'saveProcessing'], ['perm:privacy.manage']);
+    $r->get('/privacy/breaches', [PrivacyController::class, 'breaches'], ['perm:privacy.manage']);
+    $r->get('/privacy/breaches/{id}', [PrivacyController::class, 'breach'], ['perm:privacy.manage']);
+    $r->post('/privacy/breaches/{id}', [PrivacyController::class, 'updateBreach'], ['perm:privacy.manage']);
+    $r->post('/privacy/incidents', [PrivacyController::class, 'reportIncident']); // any staff member may report
+    $r->get('/privacy/retention', [PrivacyController::class, 'retention'], ['perm:privacy.manage']);
+    $r->post('/privacy/retention/run', [PrivacyController::class, 'runHousekeeping'], ['perm:privacy.manage']);
+    $r->post('/patients/{id}/consents', [PrivacyController::class, 'recordConsent'], ['perm:patients.edit']);
+    $r->post('/patients/{id}/export', [PrivacyController::class, 'export'], ['perm:privacy.manage']);
 
     // Billing & payments
     $r->get('/billing', [BillingController::class, 'index'], ['perm:billing.view']);
@@ -222,6 +264,7 @@ $router->group(['auth'], function ($r) {
     $r->post('/staff/{id}', [StaffController::class, 'update'], ['perm:staff.manage']);
     $r->post('/staff/{id}/status', [StaffController::class, 'status'], ['perm:staff.manage']);
     $r->post('/staff/{id}/reset-password', [StaffController::class, 'resetPassword'], ['perm:staff.manage']);
+    $r->post('/staff/{id}/mfa/reset', [StaffController::class, 'resetMfa'], ['perm:staff.manage']);
     $r->post('/staff/{id}/schedule', [StaffController::class, 'addSchedule'], ['perm:staff.manage']);
     $r->post('/staff/{id}/schedule/{sid}/delete', [StaffController::class, 'deleteSchedule'], ['perm:staff.manage']);
 
@@ -237,6 +280,7 @@ $router->group(['auth'], function ($r) {
     $r->post('/settings/logo/remove', [SettingsController::class, 'removeLogo'], ['perm:settings.manage']);
 
     $r->get('/roles', [RolesController::class, 'index'], ['perm:roles.manage,staff.manage']);
+    $r->post('/roles/mfa', [RolesController::class, 'saveMfa'], ['perm:roles.manage']);
     $r->get('/roles/{id}', [RolesController::class, 'edit'], ['perm:roles.manage']);
     $r->post('/roles/{id}', [RolesController::class, 'update'], ['perm:roles.manage']);
 

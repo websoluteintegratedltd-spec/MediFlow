@@ -33,8 +33,10 @@ $nav = [
         ['/settings/payments', 'Payment settings', 'key', 'updates.manage'],
         ['/system/licence', 'Licence', 'shield', 'updates.manage'],
         ['/system/updates', 'Software updates', 'refresh', 'updates.manage'],
+        ['/system/backups', 'Backups', 'database', 'backups.manage'],
         ['/roles', 'Roles & permissions', 'shield', 'roles.manage,staff.manage'],
         ['/audit', 'Audit log', 'log', 'audit.view'],
+        ['/privacy', 'Data protection', 'shield', 'privacy.manage'],
         ['/privacy/requests', 'Information requests', 'shield', 'privacy.manage'],
     ],
 ];
@@ -124,6 +126,7 @@ foreach ($nav as $items) {
       <?= $content ?>
     </main>
     <footer class="app-footer">
+      <?php MediFlow\Core\View::partial('legal_footer'); ?>
       MediFlow — Developed by Web Solute Integrated Ltd · <?= e(hospital_name()) ?>
     </footer>
   </div>
@@ -140,6 +143,7 @@ foreach ($nav as $items) {
     </div>
   </form>
 </dialog>
+<?php MediFlow\Core\View::partial('cookie_banner'); ?>
 <script src="<?= e(asset('js/app.js')) ?>" nonce="<?= e(nonce()) ?>"></script>
 </body>
 </html>

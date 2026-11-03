@@ -193,7 +193,7 @@ final class PortalController extends Controller
 
     public function profile(Request $request): void
     {
-        $this->page('portal/profile', ['pageTitle' => 'My details']);
+        $this->page('portal/profile', ['pageTitle' => 'My details', 'consents' => \MediFlow\Privacy\Consents::current($this->pid())]);
     }
 
     public function changePassword(Request $request): void

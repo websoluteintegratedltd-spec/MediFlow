@@ -69,6 +69,12 @@ $statusBadge = ['active' => 'badge-ok', 'inactive' => 'badge-muted', 'suspended'
           <?= csrf_field() ?>
           <button class="btn btn-ghost" type="submit"><?= icon('key') ?> Reset password</button>
         </form>
+        <?php if (!empty($s['mfa_enabled_at'])): ?>
+          <form method="post" action="<?= e(url('/staff/' . (int) $s['id'] . '/mfa/reset')) ?>" data-confirm="Reset two-factor sign-in for <?= e($s['first_name']) ?>? Only do this after confirming their identity (e.g. a lost phone). They will be signed out everywhere.">
+            <?= csrf_field() ?>
+            <button class="btn btn-ghost" type="submit"><?= icon('shield') ?> Reset two-factor</button>
+          </form>
+        <?php endif; ?>
       </div>
     </section>
   <?php endif; ?>

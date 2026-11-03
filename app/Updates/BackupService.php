@@ -17,7 +17,7 @@ use RuntimeException;
 final class BackupService
 {
     /** Code that belongs to a MediFlow release. Everything else (config/env.php, storage/, root .htaccess) is installation data. */
-    public const MANAGED = ['app/', 'views/', 'public/', 'database/migrations/', 'docs/', 'config/app.php', 'config/licence_public.pem', 'README.md'];
+    public const MANAGED = ['app/', 'views/', 'public/', 'bin/', 'database/migrations/', 'database/legal-templates/', 'docs/', 'config/app.php', 'config/licence_public.pem', 'README.md'];
 
     public static function dir(): string
     {

@@ -9,7 +9,7 @@
 <script nonce="<?= e(nonce()) ?>">
   (function () {
     var t = null;
-    try { t = localStorage.getItem('mf-theme'); } catch (e) {}
+    if (!/(?:^|;\s*)mf_consent=v1\.prefs\.0/.test(document.cookie)) { try { t = localStorage.getItem('mf-theme'); } catch (e) {} }
     if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t);
   })();

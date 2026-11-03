@@ -6,7 +6,7 @@
 return [
     'app' => [
         'name'     => 'MediFlow',
-        'version'  => '0.7.0',
+        'version'  => '0.8.0',
         'vendor'   => 'Web Solute Integrated Ltd',
         'vendor_url'   => 'https://websolute.com.ng/',
         'vendor_email' => 'websoluteintegratedltd@gmail.com',

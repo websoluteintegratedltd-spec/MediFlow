@@ -42,6 +42,13 @@ final class Middleware
             Session::flashNow('warning', 'Please set a new password to continue.');
             Response::redirect('/account/password');
         }
+        // Roles the hospital has marked as requiring two-factor sign-in must enrol before using the system.
+        $user = Auth::user();
+        if (!str_starts_with($request->path, '/account/mfa') && $request->path !== '/logout'
+            && !\MediFlow\Auth\Mfa::enabled($user) && \MediFlow\Auth\Mfa::requiredFor($user)) {
+            Session::flashNow('warning', 'Your hospital requires two-factor sign-in for your role. Please set it up to continue.');
+            Response::redirect('/account/mfa');
+        }
     }
 
     /** Patient portal guard — independent of staff Auth (see PortalAuth). */

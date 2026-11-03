@@ -23,7 +23,10 @@ final class Auth
     private static ?array $permissions = null;
     private static bool $resolved = false;
 
-    /** @return array{ok:bool, error?:string, retry_after?:int} */
+    /** Seconds a correct password stays valid while the second factor is entered. */
+    public const MFA_PENDING_TTL = 300;
+
+    /** @return array{ok:bool, mfa?:bool, error?:string, retry_after?:int} */
     public static function attempt(string $email, string $password): array
     {
         $email   = mb_strtolower(trim($email));
@@ -63,10 +66,41 @@ final class Auth
         }
 
         $limiter->clear($acctKey);
+        if (Mfa::enabled($user)) {
+            // Password is right; the session is NOT signed in until the second factor is verified.
+            Session::regenerate();
+            Session::put('_mfa', ['uid' => (int) $user['id'], 'sv' => (int) $user['session_version'], 'ua' => hash('sha256', Request::userAgent()), 'at' => time()]);
+            AuditLogger::log('auth.mfa_challenge', (int) $user['id'], 'user', [], (int) $user['id']);
+            return ['ok' => true, 'mfa' => true];
+        }
         self::login($user);
         $repo->recordLogin((int) $user['id'], $ip);
         AuditLogger::log('auth.login', (int) $user['id'], 'user', [], (int) $user['id']);
         return ['ok' => true];
+    }
+
+    /** The user who has passed the password step and still owes a second factor, if any. */
+    public static function pendingMfaUser(): ?array
+    {
+        $p = Session::get('_mfa');
+        if (!is_array($p) || time() - (int) $p['at'] > self::MFA_PENDING_TTL || !hash_equals((string) $p['ua'], hash('sha256', Request::userAgent()))) {
+            Session::forget('_mfa');
+            return null;
+        }
+        $user = (new UserRepository())->find((int) $p['uid']);
+        if (!$user || $user['status'] !== 'active' || (int) $user['session_version'] !== (int) $p['sv'] || !Mfa::enabled($user)) {
+            Session::forget('_mfa');
+            return null;
+        }
+        return $user;
+    }
+
+    public static function completeMfaLogin(array $user, string $method): void
+    {
+        Session::forget('_mfa');
+        self::login($user);
+        (new UserRepository())->recordLogin((int) $user['id'], Request::ip());
+        AuditLogger::log('auth.login', (int) $user['id'], 'user', ['mfa' => $method], (int) $user['id']);
     }
 
     public static function login(array $user): void

@@ -21,8 +21,9 @@ configuration, users, documents, audit log and backups. There is no shared patie
 | 4 Clinical record, consultations + amendments, vitals, allergies, prescriptions, treatment plans, laboratory | Done (v0.4.0) |
 | 5 Billing & discounts, payments incl. Paystack, pharmacy & inventory, dispensing, reports & exports | Done (v0.5.0) |
 | 6 Patient portal: activation codes, appointments & requests, released results, medicines, bills & online payment, information requests | Done (v0.6.0) |
-| 7 Signed licences (offline-verified), licensing & update server, signed update packages, verified backups, automatic and manual rollback | **Done (v0.7.0)** |
-| 8+ Privacy/updates, privacy, backups | Not started — see roadmap |
+| 7 Signed licences (offline-verified), licensing & update server, signed update packages, verified backups, automatic and manual rollback | Done (v0.7.0) |
+| 8 Legal pages, cookie consent, consent ledger, data exports, record of processing, breach register, retention, optional/required two-factor sign-in, encrypted backups + restore, security & accessibility testing | **Done (v0.8.0)** |
+| 9 Deployment and final testing | Not started |
 
 ## Requirements
 
@@ -44,7 +45,10 @@ Set `'app' => ['debug' => true]` in `config/env.php` to see error details locall
 ```
 public/            web entry point (index.php) and static assets — the only web-reachable code
 app/Core           framework: App, Config, Database, Migrator, Router, Request/Response, View, Session, Csrf, Security, Validator
-app/Auth           Auth (sessions, permissions), RateLimiter (DB-backed), PasswordPolicy
+app/Auth           Auth (sessions, permissions), Mfa + Totp (two-factor), RateLimiter (DB-backed), PasswordPolicy
+app/Privacy        legal pages, cookie consent, consent ledger, patient export, retention
+app/Backup         encrypted backup format (BackupCipher) and BackupManager
+bin/               CLI only: cron.php (scheduled backups + housekeeping), restore.php
 app/Middleware     route guards: auth, guest, perm:<permission>
 app/Repositories   all SQL
 app/Services       AuditLogger (hash-chained), SettingsService, BrandingService

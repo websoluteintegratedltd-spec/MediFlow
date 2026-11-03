@@ -113,3 +113,14 @@ The run's log names the two backup files. With file-manager or SSH access:
 - **Backup retention.** Pre-update backups are kept in `storage/backups/`, which is not web-accessible. Copy them off-server as part of your backup routine. Encrypted, scheduled backups come with Phase 8.
 - **Live check.** The live sign-in check needs the server to reach its own URL (`app.url` in `config/env.php`). Where loopback is blocked, it is logged as a warning and the other checks still apply.
 - **Licensing server copy.** The licensing server keeps its own copy of `Signature.php` (namespace `WSL`); keep both copies identical.
+
+## Upgrading to 0.8.0
+
+- Migration `0008` adds legal pages, consents, processing records, the breach register, MFA columns and backup history.
+- After updating, an administrator should:
+  - open **Backups** and set a passphrase;
+  - add the cron job (`bin/cron.php`);
+  - work through `docs/PRIVACY_CONFIG.md`.
+- The root `.htaccess` is not replaced by updates. Add `bin` to its deny rule:
+  `RewriteRule ^(app|bin|config|database|storage|views|docs|tools|dist|licensing-server)(/|$) - [F,L]`.
+  The scripts refuse to run over HTTP anyway.
