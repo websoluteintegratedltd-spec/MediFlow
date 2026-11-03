@@ -111,8 +111,8 @@ displayed in the hospital's configured time zone.
 | 4 | Done (v0.4.0) — Consultations, clinical notes + amendments, diagnoses, prescriptions, vitals, lab, treatment plans | |
 | 5 | Done (v0.5.0) — Billing, invoices, Paystack (server-side verify, webhook HMAC, idempotency), pharmacy, inventory, suppliers, reports/exports | |
 | 6 | Done (v0.6.0) — Patient portal (separate auth guard) | |
-| 7 | **Next:** Licensing client + Web Solute licence/update service, signed packages, migrations, rollback | |
-| 8 | Legal pages, cookie consent, DSAR workflows, MFA, backups/restore, accessibility & security testing | |
+| 7 | Done (v0.7.0) — Licensing client + Web Solute licence/update service, signed packages, migrations, rollback | |
+| 8 | **Next:** Legal pages, cookie consent, DSAR workflows, MFA, backups/restore, accessibility & security testing | |
 | 9 | Fresh cPanel install, full regression, update/rollback/restore drills, performance | |
 
 ## 8. Phase 3 design notes
@@ -183,3 +183,27 @@ displayed in the hospital's configured time zone.
   - `privacy.manage` staff track due dates and respond. Completing or refusing needs a written response, which the patient sees.
   - The deadline is a setting (`privacy.request_days`, default 30) to be confirmed with the hospital's DPO; MediFlow does not assert a statutory timeline.
 - **Kill switch.** `portal.enabled = 0` makes every portal URL return 404 and hides the staff-side portal controls.
+
+## 12. Phase 7 design notes (licensing & updates)
+
+Full operational guide: `docs/UPDATES.md`.
+
+- **Signed tokens, verified offline.** Licences and release manifests are `base64url(canonical JSON).base64url(ECDSA P-256 signature)`. Web Solute keeps the private key; installations ship the public key (`config/licence_public.pem`, not yet committed: generate it with `tools/keygen.php`). OpenSSL is used because the sodium extension is often missing on cPanel.
+- **Licences never endanger care.** Expiry or suspension pauses software updates only. Patient records, clinical work, billing, exports and creating staff accounts are never blocked. The plan's staff limit is checked only when creating or re-activating accounts. Online checks are optional and send only installation ID, licence key, MediFlow version and PHP version; the payload is shown on the Licence page.
+- **Packages** are `.tar.gz` built and read by MediFlow's own ustar implementation (`app/Updates/Tar.php`).
+  - During testing, PHP's `phar://` streams returned corrupted bytes when two compressed archives were read in one request. That silently broke the first rollback attempt, so Phar is not used at all.
+  - Every path is validated before writing; only release folders are allowed.
+  - Every written file is re-read and SHA-256-verified.
+  - Atomic rename, with an in-place fallback for files Windows keeps locked.
+- **Update run:**
+  - preflight → maintenance mode → verified pure-PHP DB dump + verified code archive → install → migrate → health checks (including a live HTTP request with a one-time bypass token) → done;
+  - any failure: automatic rollback of code, release-added files and the database;
+  - maintenance mode always ends;
+  - manual rollback of the latest update, with or without the database;
+  - full logs in `update_runs`.
+- **Classes pre-loaded.** The updater pre-loads every class it needs before replacing files, so one request never mixes old and new code.
+- **Licensing server** (`licensing-server/`): a separate small app on Web Solute hosting.
+  - Holds plans (configurable prices) and licences (keys stored as hashes).
+  - Signs uploaded releases and stores them as drafts, published only after testing.
+  - Serves a rate-limited JSON API; every check-in is logged.
+  - Never part of hospital packages.
