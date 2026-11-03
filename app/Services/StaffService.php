@@ -31,6 +31,7 @@ final class StaffService
         $role = $this->resolveRole((int) $d['role_id']);
         $this->assertCanAssign($role);
         $this->assertUnique($d, null);
+        \MediFlow\Licensing\LicenceService::assertCanAddStaff();
 
         $temp = self::temporaryPassword();
         $db = Database::instance();
@@ -104,6 +105,9 @@ final class StaffService
         }
         if ($status !== 'active' && $staff['role_slug'] === 'super_admin' && $this->repo->countActiveWithRole('super_admin') <= 1) {
             throw new RuntimeException('This is the only active Super Administrator and cannot be deactivated.');
+        }
+        if ($status === 'active' && $staff['status'] !== 'active') {
+            \MediFlow\Licensing\LicenceService::assertCanAddStaff(); // re-activation counts toward the licence limit
         }
         $this->repo->updateUser((int) $staff['id'], ['status' => $status]);
         (new UserRepository())->bumpSessionVersion((int) $staff['id']);

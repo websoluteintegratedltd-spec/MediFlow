@@ -32,6 +32,7 @@ final class App
             $router = new Router();
             if (Config::isInstalled()) {
                 require MF_ROOT . '/app/routes.php';
+                $this->guardMaintenance($request);
                 $this->guardPendingMigrations($request);
             } else {
                 // Until installation completes, the installer is the only reachable surface.
@@ -44,6 +45,29 @@ final class App
         } catch (\Throwable $e) {
             $this->fail($e);
         }
+    }
+
+    /**
+     * While a software update is being applied (normally a few minutes), only the update screens are
+     * reachable, so nobody writes data between the pre-update backup and the end of the update.
+     * The updater's own live health check bypasses this with a one-time token.
+     */
+    private function guardMaintenance(Request $request): void
+    {
+        $m = \MediFlow\Updates\UpdateService::maintenance();
+        if ($m === null) {
+            return;
+        }
+        $hdr = (string) ($_SERVER['HTTP_X_MEDIFLOW_HEALTH'] ?? '');
+        if ($hdr !== '' && isset($m['health_token']) && hash_equals((string) $m['health_token'], $hdr)) {
+            return;
+        }
+        if (in_array($request->path, ['/login', '/logout', '/branding/logo'], true)
+            || (str_starts_with($request->path, '/system/updates') && \MediFlow\Auth\Auth::can('updates.manage'))) {
+            return;
+        }
+        header('Retry-After: 120');
+        Response::abort(503, 'MediFlow is being updated (started ' . (isset($m['since']) && $m['since'] !== '?' ? fmt_time($m['since']) : 'just now') . '). This normally takes a few minutes — please try again shortly.');
     }
 
     /**

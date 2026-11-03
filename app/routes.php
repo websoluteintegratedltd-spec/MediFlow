@@ -15,6 +15,8 @@ use MediFlow\Controllers\ReportController;
 use MediFlow\Controllers\ClinicalController;
 use MediFlow\Controllers\ConsultationController;
 use MediFlow\Controllers\LabController;
+use MediFlow\Controllers\LicenceController;
+use MediFlow\Controllers\UpdateController;
 use MediFlow\Controllers\PrescriptionController;
 use MediFlow\Controllers\DepartmentController;
 use MediFlow\Controllers\PatientController;
@@ -135,6 +137,17 @@ $router->group(['auth'], function ($r) {
     $r->post('/lab/orders/{id}/results/{rid}/verify', [LabController::class, 'verify'], ['perm:lab.verify']);
     $r->post('/lab/orders/{id}/results/{rid}/amend', [LabController::class, 'amend'], ['perm:lab.verify']);
     $r->post('/lab/orders/{id}/cancel', [LabController::class, 'cancel'], ['perm:lab.request,lab.process']);
+
+    // Licence & software updates (Super Administrator)
+    $r->get('/system/licence', [LicenceController::class, 'show'], ['perm:updates.manage']);
+    $r->post('/system/licence/connection', [LicenceController::class, 'saveConnection'], ['perm:updates.manage']);
+    $r->post('/system/licence/check', [LicenceController::class, 'checkOnline'], ['perm:updates.manage']);
+    $r->post('/system/licence/install', [LicenceController::class, 'install'], ['perm:updates.manage']);
+    $r->get('/system/updates', [UpdateController::class, 'index'], ['perm:updates.manage']);
+    $r->post('/system/updates/check', [UpdateController::class, 'check'], ['perm:updates.manage']);
+    $r->post('/system/updates/upload', [UpdateController::class, 'upload'], ['perm:updates.manage']);
+    $r->post('/system/updates/apply', [UpdateController::class, 'apply'], ['perm:updates.manage']);
+    $r->post('/system/updates/{id}/rollback', [UpdateController::class, 'rollback'], ['perm:updates.manage']);
 
     // Portal administration (staff side)
     $r->post('/patients/{id}/portal/invite', [PortalAdminController::class, 'invite'], ['perm:patients.edit']);

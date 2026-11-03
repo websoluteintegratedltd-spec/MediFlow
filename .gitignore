@@ -10,3 +10,7 @@
 /storage/cache/*
 !/storage/**/.gitkeep
 !/storage/.htaccess
+/dist/
+/licensing-server/config/config.php
+*.private.pem
+/licensing-server/releases/

@@ -31,6 +31,8 @@ $nav = [
         ['/settings', 'Hospital settings', 'settings', 'settings.manage'],
         ['/pharmacy/stock', 'Medicines & stock', 'pill', 'inventory.manage'],
         ['/settings/payments', 'Payment settings', 'key', 'updates.manage'],
+        ['/system/licence', 'Licence', 'shield', 'updates.manage'],
+        ['/system/updates', 'Software updates', 'refresh', 'updates.manage'],
         ['/roles', 'Roles & permissions', 'shield', 'roles.manage,staff.manage'],
         ['/audit', 'Audit log', 'log', 'audit.view'],
         ['/privacy/requests', 'Information requests', 'shield', 'privacy.manage'],
@@ -112,6 +114,13 @@ foreach ($nav as $items) {
     </header>
 
     <main class="content" id="main" tabindex="-1">
+      <?php if (can('updates.manage')):
+          // Licence notices are shown only to the people who can act on them, and never block anything.
+          $lic = \MediFlow\Licensing\LicenceService::status();
+          if (in_array($lic['state'], ['expiring', 'grace', 'expired', 'suspended', 'invalid'], true) && !str_starts_with($path, '/system/licence')): ?>
+            <div class="alert <?= in_array($lic['state'], ['expired', 'suspended', 'invalid'], true) ? 'alert-error' : 'alert-warning' ?>"><?= icon('shield') ?><div><strong>Licence: <?= e($lic['label']) ?>.</strong> <?= e($lic['message']) ?> <a href="<?= e(url('/system/licence')) ?>">Licence details</a></div></div>
+          <?php endif;
+      endif; ?>
       <?= $content ?>
     </main>
     <footer class="app-footer">
