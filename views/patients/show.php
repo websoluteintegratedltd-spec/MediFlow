@@ -155,6 +155,56 @@ $id = (int) $p['id'];
   </section>
 <?php endif; ?>
 
+<?php if ($portal !== false && \MediFlow\Portal\PortalAuth::enabled()): $pstat = $portal['status'] ?? null; ?>
+  <section class="card" style="margin-top:1rem" id="portal" aria-labelledby="h-portal">
+    <h2 id="h-portal"><?= icon('user') ?> Patient portal</h2>
+    <p><?= match ($pstat) {
+        null => 'No portal account.',
+        'invited' => '<span class="badge badge-warn">Invited</span> Activation code issued' . ($portal['activation_expires'] ? '; expires ' . e(fmt_datetime($portal['activation_expires'])) : '') . '.',
+        'active' => '<span class="badge badge-ok">Active</span> Last sign-in: ' . e(fmt_datetime($portal['last_login_at'])) . '.',
+        'disabled' => '<span class="badge badge-muted">Disabled</span> ' . e($portal['disabled_reason'] ?? ''),
+    } ?></p>
+    <?php if ($p['status'] === 'active'): ?>
+      <div class="form-actions" style="justify-content:flex-start">
+        <form method="post" action="<?= e(url('/patients/' . $id . '/portal/invite')) ?>" <?= $pstat === 'active' ? 'data-confirm="Issue a new activation code? The patient\'s current password will stop working and they will be signed out."' : '' ?>>
+          <?= csrf_field() ?><button class="btn btn-primary" type="submit"><?= $pstat === null ? 'Give portal access' : ($pstat === 'active' ? 'Reset access (new code)' : 'Issue new activation code') ?></button>
+        </form>
+        <?php if (in_array($pstat, ['invited', 'active'], true)): ?>
+          <details class="entry-status"><summary>Disable access</summary>
+            <form method="post" action="<?= e(url('/patients/' . $id . '/portal/disable')) ?>" data-confirm="Disable this patient's portal access?">
+              <?= csrf_field() ?><label class="sr-only" for="pdr">Reason</label><input class="input" id="pdr" name="reason" required minlength="3" maxlength="255" placeholder="Reason">
+              <button class="btn btn-ghost btn-sm" type="submit">Disable</button>
+            </form>
+          </details>
+        <?php endif; ?>
+      </div>
+      <p class="small muted">Confirm the patient's identity before issuing a code. The code is shown once, on a printable slip.</p>
+    <?php endif; ?>
+  </section>
+<?php endif; ?>
+
+<?php if ($dataRequests !== null): ?>
+  <section class="card" style="margin-top:1rem" id="privacy" aria-labelledby="h-priv">
+    <h2 id="h-priv"><?= icon('shield') ?> Information requests</h2>
+    <?php if ($dataRequests): ?>
+      <ul class="list"><?php foreach ($dataRequests as $r): ?>
+        <li><span><a class="mono" href="<?= e(url('/privacy/requests/' . (int) $r['id'])) ?>"><?= e($r['ref']) ?></a> · <?= e(\MediFlow\Portal\PortalService::REQUEST_TYPES[$r['type']]) ?></span><span class="small"><?= e(str_replace('_', ' ', $r['status'])) ?> · due <?= e($r['due_date']) ?></span></li>
+      <?php endforeach; ?></ul>
+    <?php else: ?><p class="muted">None.</p><?php endif; ?>
+    <details class="add-panel"><summary><?= icon('plus') ?> Log a request made in person, by phone or letter</summary>
+      <form method="post" action="<?= e(url('/patients/' . $id . '/data-requests')) ?>" novalidate>
+        <?= csrf_field() ?>
+        <div class="form-grid">
+          <?php View::partial('select', ['name' => 'type', 'label' => 'Type', 'options' => \MediFlow\Portal\PortalService::REQUEST_TYPES, 'required' => true]); ?>
+          <?php View::partial('select', ['name' => 'channel', 'label' => 'Received by', 'options' => ['in_person' => 'In person', 'phone' => 'Phone', 'email' => 'Email', 'letter' => 'Letter']]); ?>
+          <div class="field span-2"><label for="f-dr-details">Details</label><textarea class="input" id="f-dr-details" name="details" rows="3" maxlength="5000" required></textarea></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Log request</button></div>
+      </form>
+    </details>
+  </section>
+<?php endif; ?>
+
 <?php if (can('patients.archive')): ?>
   <section class="card" style="margin-top:1rem" aria-labelledby="h-rec">
     <h2 id="h-rec">Record management</h2>

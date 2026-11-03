@@ -415,3 +415,28 @@ section[id] { scroll-margin-top: 120px; }
 /* Absolutely positioned .sr-only text inside a scrolling table must be clipped by the wrapper,
    otherwise it escapes to the page and creates horizontal scrolling on phones. */
 .table-wrap, .chart-nav { position: relative; }
+
+/* ---------- Phase 6: patient portal ---------- */
+.portal-top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .65rem 1rem; background: linear-gradient(90deg, var(--navy-900), var(--navy-800)); color: #fff; }
+.portal-brand { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.portal-brand img { height: 38px; width: auto; border-radius: 8px; background: #fff; padding: 2px; }
+.portal-brand strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.portal-brand div span { display: block; font-size: .75rem; color: #9fb2e4; }
+.portal-top .icon-btn { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); color: #e6ecff; }
+.notif-btn { position: relative; }
+.notif-dot { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: #ef4444; color: #fff; font-size: .7rem; font-weight: 700; display: grid; place-items: center; }
+.portal-nav { display: flex; gap: .25rem; overflow-x: auto; padding: .4rem .6rem; background: var(--surface); border-bottom: 1px solid var(--border); position: relative; scrollbar-width: thin; }
+.portal-nav a { display: flex; align-items: center; gap: .4rem; padding: .5rem .75rem; border-radius: 10px; white-space: nowrap; color: var(--text-2); font-weight: 600; font-size: .9rem; }
+.portal-nav a:hover { background: var(--surface-2); text-decoration: none; }
+.portal-nav a[aria-current="page"] { background: var(--info-bg); color: var(--primary); }
+.portal-main { max-width: 900px; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
+.portal-narrow { max-width: 460px; margin: 1rem auto; }
+.portal-h1 { font-size: 1.45rem; margin-bottom: .25rem; }
+.portal-tiles { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); margin-top: 1rem; }
+.portal-tile { display: flex; gap: .8rem; align-items: center; color: inherit; }
+.portal-tile:hover { text-decoration: none; border-color: var(--primary); }
+.portal-tile > .icon { width: 30px; height: 30px; color: var(--primary); }
+.portal-tile strong { display: block; }
+.portal-tile span { color: var(--muted); font-size: .9rem; }
+@media (max-width: 600px) { .portal-nav a span { font-size: .82rem; } }

@@ -166,6 +166,7 @@ final class BillingService
             $this->repo->recalc((int) $inv['id']);
         });
         AuditLogger::log('billing.invoice_issued', (int) $invoice['id'], 'invoice');
+        \MediFlow\Portal\Notifier::patient((int) $invoice['patient_id'], 'bill', 'New bill ' . $invoice['invoice_no'], null, '/portal/bills/' . (int) $invoice['id']);
     }
 
     public function cancel(array $invoice, string $reason): void

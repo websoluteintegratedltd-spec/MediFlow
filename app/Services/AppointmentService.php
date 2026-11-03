@@ -99,6 +99,9 @@ final class AppointmentService
             return [$id, $ref];
         });
         AuditLogger::log('appointment.booked', $id, 'appointment', ['ref' => $ref, 'patient_id' => (int) $d['patient_id'], 'doctor_id' => (int) $d['doctor_id']]);
+        if ($d['type'] !== 'walk_in') {
+            \MediFlow\Portal\Notifier::patient((int) $d['patient_id'], 'appointment', 'Appointment booked for ' . utc_to_local($startUtc)->format('D j M, H:i'), null, '/portal/appointments');
+        }
         return [$id, $ref];
     }
 
@@ -117,6 +120,7 @@ final class AppointmentService
                 'updated_by' => Auth::id(),
             ]);
         });
+        \MediFlow\Portal\Notifier::patient((int) $appt['patient_id'], 'appointment', 'Appointment moved to ' . utc_to_local($startUtc)->format('D j M, H:i'), null, '/portal/appointments');
         AuditLogger::log('appointment.rescheduled', (int) $appt['id'], 'appointment', [
             'from' => $appt['starts_at'], 'to' => $startUtc, 'doctor_changed' => (int) $appt['doctor_id'] !== (int) $d['doctor_id'],
         ]);
@@ -129,6 +133,7 @@ final class AppointmentService
         }
         $this->repo->update((int) $appt['id'], ['status' => 'cancelled', 'cancel_reason' => $reason, 'cancelled_at' => now_utc(), 'updated_by' => Auth::id()]);
         AuditLogger::log('appointment.cancelled', (int) $appt['id'], 'appointment');
+        \MediFlow\Portal\Notifier::patient((int) $appt['patient_id'], 'appointment', 'Appointment on ' . utc_to_local($appt['starts_at'])->format('D j M, H:i') . ' was cancelled', 'Please contact the hospital if you need a new appointment.', '/portal/appointments');
     }
 
     public function transition(array $appt, string $to): void

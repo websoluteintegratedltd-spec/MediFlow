@@ -110,8 +110,8 @@ displayed in the hospital's configured time zone.
 | 3 | Dashboard charts, departments, staff accounts & schedules, patients & documents, appointments & calendar | Done (v0.3.0) |
 | 4 | Done (v0.4.0) — Consultations, clinical notes + amendments, diagnoses, prescriptions, vitals, lab, treatment plans | |
 | 5 | Done (v0.5.0) — Billing, invoices, Paystack (server-side verify, webhook HMAC, idempotency), pharmacy, inventory, suppliers, reports/exports | |
-| 6 | **Next:** Patient portal (separate auth guard) | |
-| 7 | Licensing client + Web Solute licence/update service, signed packages, migrations, rollback | |
+| 6 | Done (v0.6.0) — Patient portal (separate auth guard) | |
+| 7 | **Next:** Licensing client + Web Solute licence/update service, signed packages, migrations, rollback | |
 | 8 | Legal pages, cookie consent, DSAR workflows, MFA, backups/restore, accessibility & security testing | |
 | 9 | Fresh cPanel install, full regression, update/rollback/restore drills, performance | |
 
@@ -165,3 +165,21 @@ displayed in the hospital's configured time zone.
   - `stock_movements` is an append-only ledger that reconciles with on-hand quantities.
 - **Reports**: each report also requires the module permission for its data (e.g. revenue needs `billing.view`). Exports need `reports.export`, are audited, are UTF-8 CSV with a BOM for Excel, and neutralise spreadsheet formula injection. PDF output is the browser's print-to-PDF from the print view (no PDF library is bundled).
 - **Infrastructure fix**: `Database::transaction()` now joins an already-open transaction instead of failing, so audit entries written inside billing transactions are no longer lost.
+
+## 11. Phase 6 design notes (patient portal)
+
+- **Separate identity.** Patients sign in against `patient_accounts`, never `users`, so a portal account can never pick up a staff role or permission. Portal session keys (`portal_*`) are distinct from staff keys (`uid`/`sv`); each guard re-validates the account, patient status, session version and browser on every request.
+- **No email needed to onboard.**
+  - Staff (`patients.edit`) issue a one-time activation code on a printable slip.
+  - The code is ~50 bits from an unambiguous alphabet, stored only as an HMAC with the app key, valid 72 hours, single-use and rate-limited.
+  - The patient proves identity with patient number + code + date of birth (when on file).
+  - Re-issuing a code is also the password reset: it clears the old password and ends all portal sessions. Disabling access ends them too.
+- **Only released information.** Patients see verified lab results only (preliminary values never leave the server), issued invoices (never drafts), their prescriptions (can be hidden with `portal.show_prescriptions`), appointments and their own requests. Consultation notes, diagnoses and staff-only fields are not exposed.
+- **No IDOR.** The patient id always comes from the session; every item lookup is `WHERE id = ? AND patient_id = ?`. Tested: another patient's result, bill, appointment and request ids all return 404 / "not found".
+- **Self-service rules.** Appointment *requests* (max 3 pending) are booked by reception through normal booking rules, which links the request. Patients may cancel their own scheduled appointments up to 2 hours before. Online payment reuses the Paystack flow (server-side verification); CSP `form-action` allows only Paystack's checkout host.
+- **Notifications** are written for patients with a portal account and stay deliberately generic ("Your test results are ready"), never values or diagnoses, so they are safe to relay later by SMS or email.
+- **Information requests (NDPA).**
+  - Patients (or staff, for in-person, phone and letter requests) log access, correction, deletion, portability and objection requests.
+  - `privacy.manage` staff track due dates and respond. Completing or refusing needs a written response, which the patient sees.
+  - The deadline is a setting (`privacy.request_days`, default 30) to be confirmed with the hospital's DPO; MediFlow does not assert a statutory timeline.
+- **Kill switch.** `portal.enabled = 0` makes every portal URL return 404 and hides the staff-side portal controls.
