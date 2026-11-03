@@ -20,7 +20,19 @@ final class RolesController extends Controller
             'permissions' => $repo->permissionsGrouped(),
             'matrix'      => $repo->matrix(),
             'canEdit'     => can('roles.manage'),
+            'mfaRoles'    => \MediFlow\Auth\Mfa::requiredRoles(),
         ]);
+    }
+
+    /** Which staff roles must use two-factor sign-in (they are asked to enrol at their next request). */
+    public function saveMfa(Request $request): void
+    {
+        $valid = array_column(array_filter((new RoleRepository())->allWithCounts(), static fn ($r) => (int) $r['is_staff'] === 1), 'slug');
+        $chosen = array_values(array_intersect($valid, (array) ($request->all()['mfa_roles'] ?? [])));
+        \MediFlow\Services\SettingsService::setMany(['security.mfa_required_roles' => implode(',', $chosen)], \MediFlow\Auth\Auth::id());
+        \MediFlow\Services\AuditLogger::log('security.mfa_policy_changed', null, 'settings', ['roles' => $chosen]);
+        \MediFlow\Core\Session::flash('success', $chosen ? 'Two-factor sign-in is now required for: ' . implode(', ', $chosen) . '.' : 'Two-factor sign-in is optional for every role.');
+        \MediFlow\Core\Response::redirect('/roles#mfa');
     }
 
     public function edit(Request $request, string $id): void

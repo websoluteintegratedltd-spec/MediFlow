@@ -24,6 +24,22 @@
   </div>
 </section>
 
+<?php if ($canEdit): ?>
+<section class="card" style="margin-top:1rem" id="mfa" aria-labelledby="h-mfa">
+  <h2 id="h-mfa"><?= icon('shield') ?> Required two-factor sign-in</h2>
+  <p class="muted">Staff in the selected roles must set up an authenticator app before they can use MediFlow. Recommended for administrators and anyone with access to clinical or financial records.</p>
+  <form method="post" action="<?= e(url('/roles/mfa')) ?>">
+    <?= csrf_field() ?>
+    <div class="grid grid-2" style="gap:.4rem 1rem">
+      <?php foreach ($roles as $r): if (!$r['is_staff']) { continue; } ?>
+        <div class="check"><input type="checkbox" id="mfa-<?= e($r['slug']) ?>" name="mfa_roles[]" value="<?= e($r['slug']) ?>" <?= in_array($r['slug'], $mfaRoles, true) ? 'checked' : '' ?>><label for="mfa-<?= e($r['slug']) ?>"><?= e($r['name']) ?></label></div>
+      <?php endforeach; ?>
+    </div>
+    <div class="form-actions" style="justify-content:flex-start"><button class="btn btn-primary" type="submit">Save requirement</button></div>
+  </form>
+</section>
+<?php endif; ?>
+
 <section class="card" style="margin-top:1rem" aria-labelledby="h-matrix">
   <h2 id="h-matrix">Permission matrix</h2>
   <div class="table-wrap">

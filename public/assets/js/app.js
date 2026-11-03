@@ -3,10 +3,15 @@
   'use strict';
   var root = document.documentElement;
 
+  // Display preferences are kept on the device only with the visitor's consent (mf_consent cookie, "preferences").
+  var consent = (document.cookie.match(/(?:^|;\s*)mf_consent=v1\.prefs\.([01])/) || [])[1];
+  if (consent === '0') {
+    try { localStorage.removeItem('mf-theme'); localStorage.removeItem('mf-sidebar'); } catch (e) {}
+  }
   function store(key, value) {
     try {
       if (value === undefined) return localStorage.getItem(key);
-      localStorage.setItem(key, value);
+      if (consent === '1') localStorage.setItem(key, value);
     } catch (e) { return null; }
   }
 
@@ -87,6 +92,8 @@
       if (label) label.textContent = v ? 'Strength: ' + words[s] : '';
     });
   });
+
+  document.querySelectorAll('[data-print]').forEach(function (btn) { btn.addEventListener('click', function () { window.print(); }); });
 
   // Confirmation dialogs for destructive / important forms: <form data-confirm="Message">
   var dialog = document.getElementById('confirm-dialog');

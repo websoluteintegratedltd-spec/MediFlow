@@ -132,6 +132,20 @@ final class StaffController extends Controller
         Response::redirect('/staff/' . (int) $staff['id']);
     }
 
+    /** For a lost or replaced phone. The staff member signs in with their password and sets it up again. */
+    public function resetMfa(Request $request, string $id): void
+    {
+        $staff = (new StaffRepository())->find((int) $id) ?? Response::abort(404);
+        if ((int) $staff['id'] === (int) \MediFlow\Auth\Auth::id()) {
+            Session::flash('error', 'You cannot reset your own two-factor sign-in here. Use My account.');
+            Response::redirect('/staff/' . (int) $staff['id']);
+        }
+        \MediFlow\Auth\Mfa::disable((int) $staff['id'], 'auth.mfa_reset_by_admin');
+        (new \MediFlow\Repositories\UserRepository())->bumpSessionVersion((int) $staff['id']);
+        Session::flash('success', 'Two-factor sign-in reset and the person was signed out everywhere. Confirm their identity before telling them.');
+        Response::redirect('/staff/' . (int) $staff['id']);
+    }
+
     public function addSchedule(Request $request, string $id): void
     {
         $staff = (new StaffRepository())->find((int) $id) ?? Response::abort(404);

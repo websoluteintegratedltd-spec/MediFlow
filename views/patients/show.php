@@ -191,6 +191,16 @@ $id = (int) $p['id'];
         <li><span><a class="mono" href="<?= e(url('/privacy/requests/' . (int) $r['id'])) ?>"><?= e($r['ref']) ?></a> · <?= e(\MediFlow\Portal\PortalService::REQUEST_TYPES[$r['type']]) ?></span><span class="small"><?= e(str_replace('_', ' ', $r['status'])) ?> · due <?= e($r['due_date']) ?></span></li>
       <?php endforeach; ?></ul>
     <?php else: ?><p class="muted">None.</p><?php endif; ?>
+    <?php if (can('clinical.view')): ?>
+      <details class="add-panel"><summary><?= icon('download') ?> Export this patient's information (JSON)</summary>
+        <form method="post" action="<?= e(url('/patients/' . $id . '/export')) ?>">
+          <?= csrf_field() ?>
+          <p class="small muted">A complete machine-readable copy including clinical records, for an access or portability request. Verify the requester's identity first. The export is recorded in the audit log.</p>
+          <div class="field"><label for="f-exp-reason">Request reference / reason <span class="req" aria-hidden="true">*</span></label><input class="input" id="f-exp-reason" name="reason" required minlength="5" maxlength="120" placeholder="e.g. DSR-00012 — ID checked in person"></div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">Download export</button></div>
+        </form>
+      </details>
+    <?php endif; ?>
     <details class="add-panel"><summary><?= icon('plus') ?> Log a request made in person, by phone or letter</summary>
       <form method="post" action="<?= e(url('/patients/' . $id . '/data-requests')) ?>" novalidate>
         <?= csrf_field() ?>
@@ -202,6 +212,32 @@ $id = (int) $p['id'];
         <div class="form-actions"><button class="btn btn-primary" type="submit">Log request</button></div>
       </form>
     </details>
+  </section>
+<?php endif; ?>
+
+<?php if ($consents !== null): ?>
+  <section class="card" style="margin-top:1rem" id="consents" aria-labelledby="h-cons">
+    <h2 id="h-cons"><?= icon('check') ?> Communication consents</h2>
+    <p class="small muted">Optional uses only. Treatment never depends on these choices.</p>
+    <form method="post" action="<?= e(url('/patients/' . $id . '/consents')) ?>">
+      <?= csrf_field() ?>
+      <?php foreach (\MediFlow\Privacy\Consents::PURPOSES as $key => [$label, $desc]): $c = $consents[$key]; ?>
+        <div class="check"><input type="checkbox" id="c-<?= e($key) ?>" name="consent_<?= e($key) ?>" value="1" <?= $c['granted'] ? 'checked' : '' ?>>
+          <label for="c-<?= e($key) ?>"><strong><?= e($label) ?></strong><br><span class="small muted"><?= e($desc) ?> <?= $c['at'] ? '(' . ($c['granted'] ? 'given' : 'withdrawn') . ' ' . e(fmt_datetime($c['at'], false)) . ' via ' . e(str_replace('_', ' ', (string) $c['method'])) . ')' : '(never asked)' ?></span></label></div>
+      <?php endforeach; ?>
+      <div class="form-grid" style="margin-top:.75rem">
+        <?php View::partial('select', ['name' => 'method', 'label' => 'How the patient told us', 'options' => ['in_person' => 'In person', 'paper' => 'Signed paper form', 'phone' => 'Phone']]); ?>
+        <div class="field"><label for="f-cons-notes">Note (optional)</label><input class="input" id="f-cons-notes" name="notes" maxlength="255"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Record choices</button></div>
+    </form>
+    <?php if ($consentLog): ?>
+      <details style="margin-top:.75rem"><summary>Consent history (<?= count($consentLog) ?>)</summary>
+        <ul class="list"><?php foreach ($consentLog as $l): ?>
+          <li><span><?= e(\MediFlow\Privacy\Consents::PURPOSES[$l['purpose']][0] ?? $l['purpose']) ?>: <strong><?= $l['granted'] ? 'given' : 'withdrawn' ?></strong></span><span class="small"><?= e(fmt_datetime($l['created_at'])) ?> · <?= e(str_replace('_', ' ', $l['method'])) ?><?= $l['recorded_by_name'] ? ' · ' . e($l['recorded_by_name']) : '' ?></span></li>
+        <?php endforeach; ?></ul>
+      </details>
+    <?php endif; ?>
   </section>
 <?php endif; ?>
 

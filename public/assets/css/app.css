@@ -440,3 +440,25 @@ section[id] { scroll-margin-top: 120px; }
 .portal-tile strong { display: block; }
 .portal-tile span { color: var(--muted); font-size: .9rem; }
 @media (max-width: 600px) { .portal-nav a span { font-size: .82rem; } }
+
+/* ---------- Phase 8: legal pages, cookie consent, privacy tools ---------- */
+a.portal-brand { color: inherit; text-decoration: none; }
+.public-main { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.prose { line-height: 1.7; }
+.prose h2 { font-size: 1.15rem; margin: 1.6rem 0 .5rem; }
+.prose h3 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+.prose ul { padding-left: 1.25rem; }
+.prose li { margin: .25rem 0; }
+.legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1rem; margin-bottom: .35rem; }
+.legal-links a { color: var(--muted); }
+.cookie-banner { position: fixed; z-index: 60; left: 1rem; right: 1rem; bottom: 1rem; max-width: 980px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1rem 1.15rem;
+  background: var(--surface-solid, var(--surface)); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 20px 50px -20px rgba(8,20,60,.55); }
+.cookie-banner h2 { font-size: 1rem; margin: 0 0 .25rem; }
+.cookie-banner p { margin: 0; font-size: .86rem; color: var(--muted); }
+.cookie-banner-text { flex: 1 1 380px; min-width: 0; }
+.cookie-banner-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.deadline-over { color: var(--err); font-weight: 600; }
+@media (max-width: 560px) { .kv { grid-template-columns: 1fr; } .kv dd { margin-bottom: .4rem; } }
+@media print { .cookie-banner, .legal-links { display: none !important; } }

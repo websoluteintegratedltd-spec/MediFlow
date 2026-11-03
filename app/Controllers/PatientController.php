@@ -72,6 +72,8 @@ final class PatientController extends Controller
             'invoices'     => can('billing.view') ? (new \MediFlow\Billing\BillingRepository())->forPatient((int) $patient['id']) : null,
             'portal'       => can('patients.edit') ? (new \MediFlow\Portal\PortalRepository())->accountByPatientId((int) $patient['id']) : false,
             'dataRequests' => can('privacy.manage') ? (new \MediFlow\Portal\PortalRepository())->dataRequests((int) $patient['id']) : null,
+            'consents'     => can('patients.edit') ? \MediFlow\Privacy\Consents::current((int) $patient['id']) : null,
+            'consentLog'   => can('patients.edit') ? \MediFlow\Privacy\Consents::history((int) $patient['id']) : [],
             'maxUpload'    => (new DocumentService())->maxBytes(),
         ]);
     }

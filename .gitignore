@@ -1,6 +1,7 @@
 # Per-installation secrets and data — never commit
 /config/env.php
 /config/env.php.tmp
+/config/env.php.from-backup
 /storage/installed.lock
 /storage/install-key.php
 /storage/sessions/*

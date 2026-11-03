@@ -38,9 +38,11 @@ if (setting('portal.show_prescriptions', '1') !== '1') {
   <?= $content ?>
 </main>
 <footer class="app-footer" style="text-align:center">
+  <?php MediFlow\Core\View::partial('legal_footer'); ?>
   <?= e(hospital_name()) ?><?= setting('hospital.phone') ? ' · ' . e(setting('hospital.phone')) : '' ?> · Powered by MediFlow (Web Solute Integrated Ltd)<br>
   <span class="small">In an emergency, go to the nearest emergency department or call the hospital. Do not use this portal for urgent medical needs.</span>
 </footer>
+<?php MediFlow\Core\View::partial('cookie_banner'); ?>
 <script src="<?= e(asset('js/app.js')) ?>" nonce="<?= e(nonce()) ?>"></script>
 </body>
 </html>

@@ -23,10 +23,12 @@
   <main class="auth-panel" id="main">
     <div class="auth-card">
       <?= $content ?>
+      <?php MediFlow\Core\View::partial('legal_footer'); ?>
       <p class="powered">MediFlow v<?= e(Config::get('app.version')) ?> · Developed by <a href="<?= e(Config::get('app.vendor_url')) ?>" target="_blank" rel="noopener noreferrer">Web Solute Integrated Ltd</a></p>
     </div>
   </main>
 </div>
+<?php MediFlow\Core\View::partial('cookie_banner'); ?>
 <script src="<?= e(asset('js/app.js')) ?>" nonce="<?= e(nonce()) ?>"></script>
 </body>
 </html>

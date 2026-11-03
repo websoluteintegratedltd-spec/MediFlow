@@ -26,4 +26,22 @@
       <div class="form-actions"><button class="btn btn-primary" type="submit">Change password</button></div>
     </form>
   </section>
+  <section class="card" id="consents">
+    <h2>Messages from the hospital</h2>
+    <p class="small muted">These choices are optional and never affect your treatment. You can change them at any time.</p>
+    <form method="post" action="<?= e(url('/portal/consents')) ?>">
+      <?= csrf_field() ?>
+      <?php foreach (\MediFlow\Privacy\Consents::PURPOSES as $key => [$label, $desc]): $c = $consents[$key]; ?>
+        <div class="check" style="margin-bottom:.6rem"><input type="checkbox" id="c-<?= e($key) ?>" name="consent_<?= e($key) ?>" value="1" <?= $c['granted'] ? 'checked' : '' ?>>
+          <label for="c-<?= e($key) ?>"><strong><?= e($label) ?></strong><br><span class="small muted"><?= e($desc) ?></span></label></div>
+      <?php endforeach; ?>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Save my choices</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Download my information</h2>
+    <p>Get a copy of the information shown to you in this portal (details, appointments, released results, medicines and bills) as a JSON file you can keep or give to another provider.</p>
+    <p class="small muted">For a complete copy of your medical record, <a href="<?= e(url('/portal/requests')) ?>">make an access request</a>.</p>
+    <form method="post" action="<?= e(url('/portal/export')) ?>"><?= csrf_field() ?><button class="btn btn-ghost" type="submit"><?= icon('download') ?> Download (JSON)</button></form>
+  </section>
 </div>

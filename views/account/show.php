@@ -28,6 +28,7 @@
       <h2 id="h-sec">Security</h2>
       <div class="form-actions" style="justify-content:flex-start">
         <a class="btn btn-ghost" href="<?= e(url('/account/password')) ?>"><?= icon('key') ?> Change password</a>
+        <a class="btn btn-ghost" href="<?= e(url('/account/mfa')) ?>"><?= icon('shield') ?> Two-factor sign-in: <?= \MediFlow\Auth\Mfa::enabled($user) ? 'on' : 'off' ?></a>
         <form method="post" action="<?= e(url('/account/logout-everywhere')) ?>" data-confirm="Sign out of MediFlow on every other device and browser? This device stays signed in.">
           <?= csrf_field() ?>
           <button type="submit" class="btn btn-ghost"><?= icon('logout') ?> Sign out other devices</button>
@@ -36,3 +37,11 @@
     </section>
   </div>
 </div>
+
+<section class="card" style="margin-top:1rem" aria-labelledby="h-incident">
+  <details>
+    <summary><h2 id="h-incident" style="display:inline;font-size:1rem"><?= icon('alert') ?> Report a data-protection incident</h2></summary>
+    <p class="small muted" style="margin-top:.75rem">Lost device, information sent to the wrong person, a suspicious sign-in, records seen by someone who should not have seen them — report it straight away, even if you are not sure. The data protection team will assess it.</p>
+    <?php MediFlow\Core\View::partial('incident_form'); ?>
+  </details>
+</section>

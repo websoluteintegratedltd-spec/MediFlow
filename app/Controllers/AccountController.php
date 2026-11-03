@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace MediFlow\Controllers;
 
 use MediFlow\Auth\Auth;
+use MediFlow\Auth\Mfa;
+use MediFlow\Auth\Totp;
 use MediFlow\Auth\PasswordPolicy;
 use MediFlow\Core\Request;
 use MediFlow\Core\Response;
@@ -72,5 +74,73 @@ final class AccountController extends Controller
         Auth::logoutEverywhere();
         Session::flash('success', 'All other sessions have been signed out.');
         Response::redirect('/account');
+    }
+
+    // ---------- two-factor sign-in ----------
+
+    public function mfa(Request $request): void
+    {
+        $user = Auth::user();
+        $secret = Session::get('_mfa_setup');
+        $this->view('account/mfa', [
+            'pageTitle' => 'Two-factor sign-in', 'user' => $user, 'enabled' => Mfa::enabled($user), 'required' => Mfa::requiredFor($user),
+            'secret' => $secret, 'uri' => $secret ? Totp::uri($secret, $user['email'], hospital_name()) : null,
+            'remaining' => Mfa::remainingRecovery($user), 'codes' => Session::get('_mfa_codes'),
+        ]);
+        Session::forget('_mfa_codes'); // recovery codes are shown exactly once
+    }
+
+    public function mfaStart(Request $request): void
+    {
+        if (Mfa::enabled(Auth::user())) {
+            Response::redirect('/account/mfa');
+        }
+        Session::put('_mfa_setup', Totp::newSecret()); // kept server-side in the session until confirmed
+        Response::redirect('/account/mfa#setup');
+    }
+
+    public function mfaConfirm(Request $request): void
+    {
+        $secret = Session::get('_mfa_setup');
+        if (!$secret || Mfa::enabled(Auth::user())) {
+            Response::redirect('/account/mfa');
+        }
+        $codes = Mfa::enable((int) Auth::id(), (string) $secret, (string) $request->input('code', ''));
+        if ($codes === null) {
+            $this->failBack(['code' => 'That code is not correct. Check that the time on your phone is set automatically and enter the newest code.']);
+        }
+        Session::forget('_mfa_setup');
+        Session::put('_mfa_codes', $codes);
+        Session::flash('success', 'Two-factor sign-in is on. Save your recovery codes now.');
+        Response::redirect('/account/mfa');
+    }
+
+    public function mfaRecovery(Request $request): void
+    {
+        $user = Auth::user();
+        if (!Mfa::enabled($user) || Mfa::verify($user, (string) $request->input('code', '')) !== 'totp') {
+            $this->failBack(['code' => 'Enter a current code from your authenticator app.']);
+        }
+        Session::put('_mfa_codes', Mfa::regenerateRecovery((int) $user['id']));
+        Session::flash('success', 'New recovery codes created. The old ones no longer work.');
+        Response::redirect('/account/mfa');
+    }
+
+    public function mfaDisable(Request $request): void
+    {
+        $user = Auth::user();
+        if (Mfa::requiredFor($user)) {
+            Session::flash('error', 'Two-factor sign-in is required for your role and cannot be turned off.');
+            Response::redirect('/account/mfa');
+        }
+        if (!password_verify($request->raw('password'), $user['password_hash'])) {
+            $this->failBack(['password' => 'Your password is incorrect.']);
+        }
+        if (Mfa::verify($user, (string) $request->input('off_code', '')) === null) {
+            $this->failBack(['off_code' => 'Enter a current authenticator code or a recovery code.']);
+        }
+        Mfa::disable((int) $user['id']);
+        Session::flash('success', 'Two-factor sign-in has been turned off.');
+        Response::redirect('/account/mfa');
     }
 }
