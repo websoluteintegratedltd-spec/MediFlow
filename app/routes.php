@@ -9,6 +9,8 @@ use MediFlow\Controllers\AppointmentController;
 use MediFlow\Controllers\BillingController;
 use MediFlow\Controllers\PaystackController;
 use MediFlow\Controllers\PharmacyController;
+use MediFlow\Controllers\PortalAdminController;
+use MediFlow\Controllers\PortalController;
 use MediFlow\Controllers\ReportController;
 use MediFlow\Controllers\ClinicalController;
 use MediFlow\Controllers\ConsultationController;
@@ -31,6 +33,34 @@ $router->get('/branding/logo', [BrandingController::class, 'logo']);
 // Public payment endpoints: no sign-in (the payer may be on their own phone). Server-side verification only.
 $router->get('/payments/paystack/callback', [PaystackController::class, 'callback']);
 $router->post('/webhooks/paystack', [PaystackController::class, 'webhook']);
+
+// ---------- Patient portal (separate auth guard; patient id always from the portal session) ----------
+$router->get('/portal', [PortalController::class, 'entry']);
+$router->group(['portal_guest'], function ($r) {
+    $r->get('/portal/login', [PortalController::class, 'showLogin']);
+    $r->post('/portal/login', [PortalController::class, 'login']);
+    $r->get('/portal/activate', [PortalController::class, 'showActivate']);
+    $r->post('/portal/activate', [PortalController::class, 'activate']);
+});
+$router->group(['portal'], function ($r) {
+    $r->post('/portal/logout', [PortalController::class, 'logout']);
+    $r->get('/portal/home', [PortalController::class, 'home']);
+    $r->get('/portal/appointments', [PortalController::class, 'appointments']);
+    $r->post('/portal/appointments/request', [PortalController::class, 'requestAppointment']);
+    $r->post('/portal/appointments/requests/{id}/withdraw', [PortalController::class, 'withdrawRequest']);
+    $r->post('/portal/appointments/{id}/cancel', [PortalController::class, 'cancelAppointment']);
+    $r->get('/portal/results', [PortalController::class, 'results']);
+    $r->get('/portal/results/{id}', [PortalController::class, 'result']);
+    $r->get('/portal/prescriptions', [PortalController::class, 'prescriptions']);
+    $r->get('/portal/bills', [PortalController::class, 'bills']);
+    $r->get('/portal/bills/{id}', [PortalController::class, 'bill']);
+    $r->post('/portal/bills/{id}/pay', [PortalController::class, 'pay']);
+    $r->get('/portal/notifications', [PortalController::class, 'notifications']);
+    $r->get('/portal/profile', [PortalController::class, 'profile']);
+    $r->post('/portal/password', [PortalController::class, 'changePassword']);
+    $r->get('/portal/requests', [PortalController::class, 'requests']);
+    $r->post('/portal/requests', [PortalController::class, 'submitRequest']);
+});
 
 $router->group(['guest'], function ($r) {
     $r->get('/login', [AuthController::class, 'showLogin']);
@@ -105,6 +135,17 @@ $router->group(['auth'], function ($r) {
     $r->post('/lab/orders/{id}/results/{rid}/verify', [LabController::class, 'verify'], ['perm:lab.verify']);
     $r->post('/lab/orders/{id}/results/{rid}/amend', [LabController::class, 'amend'], ['perm:lab.verify']);
     $r->post('/lab/orders/{id}/cancel', [LabController::class, 'cancel'], ['perm:lab.request,lab.process']);
+
+    // Portal administration (staff side)
+    $r->post('/patients/{id}/portal/invite', [PortalAdminController::class, 'invite'], ['perm:patients.edit']);
+    $r->get('/patients/{id}/portal/slip', [PortalAdminController::class, 'slip'], ['perm:patients.edit']);
+    $r->post('/patients/{id}/portal/disable', [PortalAdminController::class, 'disable'], ['perm:patients.edit']);
+    $r->get('/appointments/requests', [PortalAdminController::class, 'appointmentRequests'], ['perm:appointments.manage']);
+    $r->post('/appointments/requests/{id}/decline', [PortalAdminController::class, 'declineRequest'], ['perm:appointments.manage']);
+    $r->get('/privacy/requests', [PortalAdminController::class, 'dataRequests'], ['perm:privacy.manage']);
+    $r->get('/privacy/requests/{id}', [PortalAdminController::class, 'dataRequest'], ['perm:privacy.manage']);
+    $r->post('/privacy/requests/{id}', [PortalAdminController::class, 'updateDataRequest'], ['perm:privacy.manage']);
+    $r->post('/patients/{id}/data-requests', [PortalAdminController::class, 'logDataRequest'], ['perm:privacy.manage']);
 
     // Billing & payments
     $r->get('/billing', [BillingController::class, 'index'], ['perm:billing.view']);

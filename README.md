@@ -17,8 +17,9 @@ configuration, users, documents, audit log and backups. There is no shared patie
 | 2 Foundation: installer, config, migrations, auth, RBAC, audit, security headers, settings, app shell | Done (v0.2.0) |
 | 3 Dashboard, departments, staff & schedules, patients & documents, appointments & calendar | Done (v0.3.0) |
 | 4 Clinical record, consultations + amendments, vitals, allergies, prescriptions, treatment plans, laboratory | Done (v0.4.0) |
-| 5 Billing & discounts, payments incl. Paystack, pharmacy & inventory, dispensing, reports & exports | **Done (v0.5.0)** |
-| 6+ Patient portal, licensing/updates, privacy, backups | Not started — see roadmap |
+| 5 Billing & discounts, payments incl. Paystack, pharmacy & inventory, dispensing, reports & exports | Done (v0.5.0) |
+| 6 Patient portal: activation codes, appointments & requests, released results, medicines, bills & online payment, information requests | **Done (v0.6.0)** |
+| 7+ Licensing/updates, privacy, backups | Not started — see roadmap |
 
 ## Requirements
 

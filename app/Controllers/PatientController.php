@@ -70,6 +70,8 @@ final class PatientController extends Controller
             'appointments' => can('appointments.view') ? (new AppointmentRepository())->forPatient((int) $patient['id']) : null,
             'documents'    => can('patients.documents') ? $repo->documents((int) $patient['id']) : null,
             'invoices'     => can('billing.view') ? (new \MediFlow\Billing\BillingRepository())->forPatient((int) $patient['id']) : null,
+            'portal'       => can('patients.edit') ? (new \MediFlow\Portal\PortalRepository())->accountByPatientId((int) $patient['id']) : false,
+            'dataRequests' => can('privacy.manage') ? (new \MediFlow\Portal\PortalRepository())->dataRequests((int) $patient['id']) : null,
             'maxUpload'    => (new DocumentService())->maxBytes(),
         ]);
     }

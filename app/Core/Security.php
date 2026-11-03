@@ -24,7 +24,8 @@ final class Security
         header(
             "Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-" . self::nonce() . "'; " .
             "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; " .
-            "form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+            // Paystack's hosted checkout is the only external form target (the portal "Pay" form redirects there).
+            "form-action 'self' https://checkout.paystack.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
         );
         if (Request::isHttps()) {
             header('Strict-Transport-Security: max-age=31536000; includeSubDomains');

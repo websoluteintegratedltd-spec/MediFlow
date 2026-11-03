@@ -15,6 +15,7 @@ $nav = [
     'Patient care' => [
         ['/patients', 'Patients', 'patients', 'patients.view'],
         ['/appointments', 'Appointments', 'calendar', 'appointments.view'],
+        ['/appointments/requests', 'Portal requests', 'clock', 'appointments.manage'],
         ['/consultations', 'My consultations', 'stethoscope', 'clinical.write'],
         ['/lab', 'Laboratory', 'flask', 'lab.view'],
         ['/pharmacy', 'Pharmacy', 'pill', 'pharmacy.view'],
@@ -32,6 +33,7 @@ $nav = [
         ['/settings/payments', 'Payment settings', 'key', 'updates.manage'],
         ['/roles', 'Roles & permissions', 'shield', 'roles.manage,staff.manage'],
         ['/audit', 'Audit log', 'log', 'audit.view'],
+        ['/privacy/requests', 'Information requests', 'shield', 'privacy.manage'],
     ],
 ];
 $allowed = static function (string $perms): bool {

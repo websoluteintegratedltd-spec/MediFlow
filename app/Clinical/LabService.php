@@ -148,6 +148,9 @@ final class LabService
             }
         });
         AuditLogger::log('lab.result_verified', (int) $order['id'], 'lab_order', ['result_id' => (int) $result['id']]);
+        if (($this->repo->order((int) $order['id'])['status'] ?? '') === 'completed') {
+            \MediFlow\Portal\Notifier::patient((int) $order['patient_id'], 'lab_results', 'Your test results are ready', 'Results for request ' . $order['ref'] . ' have been released.', '/portal/results/' . (int) $order['id']);
+        }
     }
 
     public function amend(array $order, array $result, string $value, string $comment, string $reason): void

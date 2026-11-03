@@ -80,6 +80,14 @@ final class AppointmentController extends Controller
         } catch (\RuntimeException $e) {
             $this->failBack(['time' => $e->getMessage()], $request->all(), $e->getMessage());
         }
+        // Booking from a patient-portal request closes that request (same patient, still pending only).
+        if (ctype_digit((string) $request->input('request_id', ''))) {
+            \MediFlow\Core\Database::instance()->run(
+                "UPDATE appointment_requests SET status = 'booked', appointment_id = ?, handled_by = ?, handled_at = UTC_TIMESTAMP()
+                 WHERE id = ? AND patient_id = ? AND status = 'pending'",
+                [$id, Auth::id(), (int) $request->input('request_id'), $d['patient_id']]
+            );
+        }
         Session::flash('success', "Appointment $ref booked for " . utc_to_local(local_to_utc($d['date'] . ' ' . $d['time']))->format('D j M, H:i') . '.');
         Response::redirect('/appointments/' . $id);
     }
@@ -182,6 +190,7 @@ final class AppointmentController extends Controller
             'slots'       => $slots,
             'hasSchedule' => $doctorId ? $service->hasSchedule($doctorId) : false,
             'departments' => (new DepartmentRepository())->options(),
+            'requestId'   => ctype_digit((string) $request->query('request', '')) ? (int) $request->query('request') : null,
         ]);
     }
 

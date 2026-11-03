@@ -22,6 +22,8 @@ final class Middleware
             'auth'  => self::auth($request),
             'guest' => Auth::check() ? Response::redirect('/dashboard') : null,
             'perm'  => self::permission((string) $arg),
+            'portal' => self::portal($request),
+            'portal_guest' => self::portalEnabled() ?? (\MediFlow\Portal\PortalAuth::patient() ? Response::redirect('/portal/home') : null),
             default => throw new \InvalidArgumentException("Unknown middleware: $name"),
         };
     }
@@ -40,6 +42,24 @@ final class Middleware
             Session::flashNow('warning', 'Please set a new password to continue.');
             Response::redirect('/account/password');
         }
+    }
+
+    /** Patient portal guard — independent of staff Auth (see PortalAuth). */
+    private static function portal(Request $request): void
+    {
+        self::portalEnabled();
+        if (!\MediFlow\Portal\PortalAuth::patient()) {
+            Session::put('_portal_intended', $request->path);
+            Response::redirect('/portal/login');
+        }
+    }
+
+    private static function portalEnabled(): null
+    {
+        if (!\MediFlow\Portal\PortalAuth::enabled()) {
+            Response::abort(404);
+        }
+        return null;
     }
 
     private static function permission(string $perm): void

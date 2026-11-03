@@ -50,6 +50,7 @@ $oldSlot = old('slot');
     <?php else: ?>
       <form class="filters" method="get" action="<?= e(url($getPath)) ?>">
         <?php if (!$appt): ?><input type="hidden" name="patient" value="<?= (int) $patient['id'] ?>"><?php endif; ?>
+        <?php if (!empty($requestId)): ?><input type="hidden" name="request" value="<?= (int) $requestId ?>"><?php endif; ?>
         <div class="field" style="flex:2 1 240px"><label for="bd">Doctor</label>
           <select class="input" id="bd" name="doctor" required><option value="">Select a doctor…</option>
             <?php foreach ($doctors as $id => $n): ?><option value="<?= (int) $id ?>" <?= $doctorId === $id ? 'selected' : '' ?>><?= e($n) ?></option><?php endforeach; ?>
@@ -67,6 +68,7 @@ $oldSlot = old('slot');
         <?= csrf_field() ?>
         <input type="hidden" name="patient_id" value="<?= (int) $patient['id'] ?>">
         <input type="hidden" name="doctor_id" value="<?= (int) $doctorId ?>">
+        <?php if (!empty($requestId)): ?><input type="hidden" name="request_id" value="<?= (int) $requestId ?>"><?php endif; ?>
         <input type="hidden" name="date" value="<?= e($date) ?>">
         <?= field_error('time') ?>
 
