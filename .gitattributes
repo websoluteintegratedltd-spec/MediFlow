@@ -1,0 +1,6 @@
+# Keep Unix line endings in the repository and on disk (deploy target is Linux cPanel).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.pdf binary

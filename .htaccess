@@ -1,0 +1,28 @@
+# MediFlow — root rules. Everything is served through public/.
+Options -Indexes -MultiViews
+ServerSignature Off
+
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Optional: force HTTPS in production (uncomment once SSL is installed).
+    # RewriteCond %{HTTPS} !=on
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # Never serve private directories or dotfiles directly.
+    RewriteRule ^(app|config|database|storage|views|docs)(/|$) - [F,L]
+    RewriteRule (^|/)\. - [F,L]
+
+    # Route everything else into public/.
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

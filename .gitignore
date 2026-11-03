@@ -1,0 +1,12 @@
+# Per-installation secrets and data — never commit
+/config/env.php
+/config/env.php.tmp
+/storage/installed.lock
+/storage/install-key.php
+/storage/sessions/*
+/storage/logs/*
+/storage/uploads/**/*
+/storage/backups/*
+/storage/cache/*
+!/storage/**/.gitkeep
+!/storage/.htaccess

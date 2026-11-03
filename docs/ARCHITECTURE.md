@@ -1,0 +1,146 @@
+# MediFlow — Architecture & Implementation Roadmap
+
+**Product:** MediFlow Hospital Management System
+**Developed by:** Web Solute Integrated Ltd — https://websolute.com.ng/
+
+## 1. Inspection findings (Phase 1)
+
+- The repository was **empty** at the start of the project (greenfield). There was no existing code to reverse
+  engineer, so REA was not needed; it remains available for later analysis of shipped artefacts (e.g. verifying
+  a built update package).
+- Local environment: PHP 8.2.12 (XAMPP), MariaDB 10.4.32, Apache with `mod_rewrite` + `mod_headers`,
+  `AllowOverride All` on htdocs. `upload_max_filesize`/`post_max_size` = 40M.
+- PHP extensions present: pdo_mysql, openssl, mbstring, fileinfo, gd, curl, zip-less (no `zip` extension),
+  **no `sodium`**. Consequence: licence/update signatures will use **OpenSSL (RSA-PSS / ECDSA via `openssl_sign`)**
+  rather than libsodium Ed25519, since OpenSSL is near-universal on cPanel while sodium is not guaranteed.
+  The update packager must not depend on `ZipArchive` being present; the installer reports it as optional.
+
+### cPanel limitations designed around
+
+| Limitation | Design response |
+|---|---|
+| No Composer / SSH on many hosts | Zero Composer dependencies; own PSR-4 style autoloader. |
+| No Node.js / build step | Hand-written CSS design system (no Tailwind CDN runtime, no build). Front-end libs (Chart.js) vendored locally. |
+| No Redis / background workers | Rate limiting, locks and scheduled-task bookkeeping in MySQL tables; cron optional ("poor man's cron" fallback on admin page loads). |
+| Docroot is usually `public_html` | Whole app uploads to a folder; root `.htaccess` routes everything to `public/` and denies `app/`, `config/`, `storage/`, `database/`. Config is a `.php` file so it never leaks even if `.htaccess` is ignored. `storage/` can be relocated outside the web root via config. |
+| Shared `/tmp` session dir on shared hosts | Sessions stored in the app's private `storage/sessions`. |
+| Not all hosts allow `exec()`/`mysqldump` | Backups (Phase 8) implemented in pure PHP (PDO streaming dump + file archive), with mysqldump used only when available. |
+
+## 2. Deployment model — independent installations
+
+One master codebase (Web Solute). Each hospital gets its **own copy** of the files, **own database**, **own
+`config/env.php`** (DB credentials, app key, installation ID), own `storage/` (uploads, backups, logs) and own users.
+There is no tenant column, no cross-installation lookup and no shared server. The only outbound traffic an installation
+will ever make is to Web Solute's licence/update service (Phase 7), carrying installation ID, version and licence status —
+never patient data — and the installation keeps working when that service is unreachable.
+
+## 3. Directory layout
+
+```
+MediFlow/
+├── .htaccess              # routes to public/, denies private dirs
+├── public/                # the only web-reachable code
+│   ├── index.php          # front controller
+│   └── assets/            # css, js, vendored libs, images
+├── app/
+│   ├── Core/              # App, Config, Database, Router, Request, Response, View, Session, Csrf, Validator, Security
+│   ├── Middleware/        # Auth, Permission, Csrf, Installed guards
+│   ├── Auth/              # Authenticator, PasswordPolicy, RateLimiter
+│   ├── Services/          # AuditLogger, SettingsService, (later) clinical/billing services
+│   ├── Repositories/      # SQL lives here, never in controllers or views
+│   ├── Controllers/       # thin HTTP handlers
+│   ├── Install/           # installer wizard (disabled once installed)
+│   └── helpers.php
+├── views/                 # PHP templates (escaped output via e())
+├── config/                # env.php (generated, private), app.php (defaults)
+├── database/migrations/   # versioned SQL migrations (used by installer AND updater)
+├── storage/               # private: uploads, sessions, logs, backups, cache, installed.lock
+└── docs/
+```
+
+Layering: **Controller → Service → Repository → Database**. Controllers validate input and check permissions;
+services hold business rules (e.g. clinical amendment workflow); repositories hold SQL. Views only render.
+
+## 4. Data architecture
+
+Single database per installation, `utf8mb4`, InnoDB, all timestamps stored in **UTC** (connection `time_zone = '+00:00'`),
+displayed in the hospital's configured time zone.
+
+- **Administrative domain:** `settings`, `users`, `roles`, `permissions`, `role_permissions`, `departments`, `staff`,
+  `appointments`, `invoices`, `payments`, `suppliers`, `inventory_*`, `notifications`, `audit_logs`, `rate_limits`.
+- **Clinical domain:** `patients`, `medical_history`, `allergies`, `consultations`, `clinical_notes`, `clinical_note_amendments`,
+  `diagnoses`, `prescriptions`, `lab_orders`, `lab_results`, `vital_signs`, `treatment_plans`.
+- Clinical tables are only touched by clinical services/repositories, each gated by `clinical.*` / `lab.*` permissions.
+- Clinical records are never hard-deleted by ordinary users: `archived_at` + retention workflow; completed notes are
+  immutable and corrected via an amendment table (who/when/why + previous content).
+- `audit_logs` is append-only with a **hash chain** (`prev_hash`, `hash`) so tampering with history is detectable.
+- `schema_migrations` records each applied migration (version + checksum) — the basis of safe updates.
+
+## 5. Security model
+
+- Passwords: Argon2id (`password_hash`), bcrypt fallback, transparent rehash on login. Policy: ≥10 chars, mixed case, digit.
+- Sessions: private save path, `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, strict mode, ID regenerated on login,
+  idle timeout, absolute lifetime, and a per-user `session_version` so "log out everywhere" invalidates every session.
+- Login protection (DB-backed, survives restarts, shared across PHP workers): per account+IP and per IP buckets with
+  **temporary** lockouts (never permanent) and generic error messages.
+- CSRF token on every state-changing request; all SQL via PDO prepared statements (emulation off); output escaping by default;
+  CSP without `unsafe-inline` scripts; `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS on HTTPS;
+  `X-Powered-By` removed.
+- RBAC: one role per user, permissions per role; **every route declares its permission** and is checked server-side.
+  Super Administrator role is protected from being stripped/deleted.
+- Uploads: MIME sniffed with `finfo`, size-limited, images re-encoded through GD, stored under `storage/` with random
+  names and served only through authorised controller endpoints.
+
+## 6. Licensing & updates (Phase 7 design)
+
+- Licence = JSON payload (installation ID, plan, modules, user limit, start/expiry) **signed by Web Solute's private key**;
+  each installation ships only the public key and verifies offline. Online check refreshes it; failure → grace period.
+- Licence expiry can only restrict *administrative/commercial* features (e.g. adding users beyond limit, receiving updates).
+  It **never** blocks patient-record access, clinical work or data export, and never deletes/encrypts data.
+- Updates: signed manifest + package hash; pre-flight (version, disk, DB), mandatory backup, file swap preserving
+  `config/` and `storage/`, run pending migrations, health check, rollback to previous release + DB backup on failure.
+  A manual "upload package" path covers hosts without outbound HTTP.
+
+## 7. Roadmap
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Inspection, architecture, roadmap | Done (this document) |
+| 2 | Core framework, config, DB + migrations, installer wizard, hospital profile, auth, RBAC, audit, security headers, app shell UI | Done (v0.2.0) |
+| 3 | Dashboard charts, departments, staff accounts & schedules, patients & documents, appointments & calendar | Done (v0.3.0) |
+| 4 | Done (v0.4.0) — Consultations, clinical notes + amendments, diagnoses, prescriptions, vitals, lab, treatment plans | |
+| 5 | **Next:** Billing, invoices, Paystack (server-side verify, webhook HMAC, idempotency), pharmacy, inventory, suppliers, reports/exports | |
+| 6 | Patient portal (separate auth guard) | |
+| 7 | Licensing client + Web Solute licence/update service, signed packages, migrations, rollback | |
+| 8 | Legal pages, cookie consent, DSAR workflows, MFA, backups/restore, accessibility & security testing | |
+| 9 | Fresh cPanel install, full regression, update/rollback/restore drills, performance | |
+
+## 8. Phase 3 design notes
+
+- **Charts** are server-rendered SVG (bar, line, donut) with a text data table under each, rather than Chart.js. There is nothing to download, no CDN call from a hospital network, no conflict with the strict CSP, and screen readers can read them. Chart.js can be vendored locally later if interactive charts are needed.
+- **Numbers** (patients `MF-000001`, appointments `APT-000001`, staff `STF-00001`) come from the `sequences` table via `LAST_INSERT_ID(value + 1)`: one atomic statement, so concurrent registrations never get the same number. The patient prefix is the `patient.id_prefix` setting.
+- **Time**: schedules are hospital-local wall-clock times; appointments are stored in UTC and converted with the hospital time zone. Chart day-buckets are computed in PHP because many shared hosts lack MySQL time-zone tables (`CONVERT_TZ`).
+- **Double-booking** is prevented for both doctor and patient: overlap checks run inside the booking transaction with `SELECT … FOR UPDATE`, so two receptionists cannot take the same slot at the same moment.
+- **Schema upgrades**: when new code arrives with unapplied migrations, only sign-in and `/system/update` are reachable. A Super Administrator confirms a backup exists and applies them. Phase 7 replaces this with signed packages, automatic backup and rollback.
+- **Privacy**: opening a patient record, searching and downloading documents are audited (IDs and field names only). Documents are stored privately, type-sniffed, served only through an authorised endpoint, and soft-deleted. Patient records are archived, never deleted.
+- **Staff safety rules**: only a Super Administrator can grant or manage that role; nobody can change their own role or status; the last active Super Administrator cannot be removed. A role change or deactivation ends that user's sessions immediately.
+- **Reminders**: no SMS/email provider is configured, so reminders are a printable call list. Automatic reminders need gateway credentials from the hospital.
+
+## 9. Phase 4 design notes (clinical & laboratory)
+
+- **Separation**: all clinical SQL and rules live in `app/Clinical/` (repositories + services). Administrative code never queries clinical tables, and every clinical route requires a `clinical.*`, `vitals.record` or `lab.*` permission. Receptionists and accountants cannot open the clinical record at all.
+- **Nothing clinical is deleted or silently edited.**
+  - Consultations are *drafts* (editable only by the author) until **Complete & sign**. After that, changes go through **Amend** (`clinical.amend`) with a mandatory reason, and each changed section's before/after text is stored in `clinical_amendments` and shown on the consultation.
+  - Diagnoses added after signing are recorded as amendments.
+  - Notes, vitals, allergies, history and diagnoses are corrected by marking them *entered in error* / *inactive* / *resolved* with a reason. The original stays visible (struck through). Only the author or a clinician with amendment rights can withdraw a note or vitals entry.
+- **Archived patients** are read-only clinically; no new entries, orders or consultations.
+- **Allergy alert**: prescribing a medicine whose name matches an active drug allergy stops the prescription until the prescriber gives an override reason (stored on the prescription and audited). This is name matching only, not drug-class or interaction checking, and the UI says so.
+- **Vital-sign attention flags** use typical adult thresholds and are labelled as prompts, not diagnoses. Plausibility limits reject typos (e.g. 370 °C).
+- **Laboratory**:
+  - The workflow is request → sample collected → results entered (shown to clinicians as *Preliminary — not verified*) → verified.
+  - By default the verifier must be a different person from whoever entered the result (`lab.independent_verification` setting).
+  - Verified results are corrected only by a recorded amendment.
+  - Test name, unit and reference range are **copied onto each result at request time**, so editing the catalogue never changes a historic report.
+  - MediFlow ships **no reference ranges** (they are lab- and analyser-specific). The optional starter list contains test names only, and a result with no configured range gets no flag rather than a false "normal".
+- **Printing**: prescriptions and lab reports have print layouts with hospital branding. Lab reports show verified results only and say "Interim report" when tests are pending.
+- **Audit**: chart, consultation, prescription and lab-order views, plus every clinical write, are logged with IDs only (no clinical text).

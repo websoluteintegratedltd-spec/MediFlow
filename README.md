@@ -1,0 +1,67 @@
+# MediFlow — Hospital Management System
+
+**MediFlow — Developed by Web Solute Integrated Ltd**
+https://websolute.com.ng/ · websoluteintegratedltd@gmail.com · 09050742441
+
+MediFlow is a standalone, independently installed HMS. Every hospital runs its **own copy** with its **own database**,
+configuration, users, documents, audit log and backups. There is no shared patient database.
+
+- Architecture & roadmap: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Installation (cPanel & local): [docs/INSTALLATION.md](docs/INSTALLATION.md)
+
+## Status
+
+| Phase | Status |
+|---|---|
+| 1 Architecture | Done |
+| 2 Foundation: installer, config, migrations, auth, RBAC, audit, security headers, settings, app shell | Done (v0.2.0) |
+| 3 Dashboard, departments, staff & schedules, patients & documents, appointments & calendar | Done (v0.3.0) |
+| 4 Clinical record, consultations + amendments, vitals, allergies, prescriptions, treatment plans, laboratory | **Done (v0.4.0)** |
+| 5+ Billing, pharmacy, portal, licensing/updates, privacy, backups | Not started — see roadmap |
+
+## Requirements
+
+PHP 8.2+ (pdo_mysql, openssl, mbstring, fileinfo, json, session, ctype, filter; gd and curl recommended),
+MySQL 8.0+ or MariaDB 10.4+, Apache with `mod_rewrite` and `.htaccess` (`AllowOverride All`). No Composer, Node or Redis.
+
+## Local development (XAMPP)
+
+1. Place the project at `C:\xampp\htdocs\MediFlow` and start Apache + MySQL.
+2. Create an empty database, e.g. `CREATE DATABASE mediflow CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
+3. Open http://localhost/MediFlow — you are redirected to the installer.
+4. Copy the installer key from `storage/install-key.php` and complete the wizard.
+
+To reset a local install: delete `config/env.php` and `storage/installed.lock`, then drop/recreate the database.
+Set `'app' => ['debug' => true]` in `config/env.php` to see error details locally (never in production).
+
+## Project structure
+
+```
+public/            web entry point (index.php) and static assets — the only web-reachable code
+app/Core           framework: App, Config, Database, Migrator, Router, Request/Response, View, Session, Csrf, Security, Validator
+app/Auth           Auth (sessions, permissions), RateLimiter (DB-backed), PasswordPolicy
+app/Middleware     route guards: auth, guest, perm:<permission>
+app/Repositories   all SQL
+app/Services       AuditLogger (hash-chained), SettingsService, BrandingService
+app/Controllers    thin HTTP controllers
+app/Install        installer wizard + hosting checks (routes disabled once installed)
+app/routes.php     every route declares its permission
+views/             PHP templates — escape everything with e()
+database/migrations  versioned SQL, applied in order, tracked in schema_migrations
+config/app.php     shipped defaults; config/env.php is generated per installation (private, never overwritten)
+storage/           private: sessions, logs, uploads, backups, cache, installed.lock
+```
+
+## Upgrading an existing installation
+
+Upload the new files without overwriting `config/env.php` or `storage/`. At the next sign-in the Super Administrator
+is taken to **Database update**: take a database backup, tick the confirmation and apply. Other staff see a
+maintenance notice until then.
+
+## Conventions
+
+- New table/column → new migration file `NNNN_description.sql` (never edit an applied one).
+- New page → route in `app/routes.php` with a `perm:` middleware, controller method, view. Hiding a link is not access control.
+- Output: always `e()`. SQL: always prepared statements via `Database::run()`.
+- Audit significant actions with `AuditLogger::log()` — identifiers and field names only, never clinical text or secrets.
+- Timestamps are stored in UTC; display with `fmt_datetime()`.

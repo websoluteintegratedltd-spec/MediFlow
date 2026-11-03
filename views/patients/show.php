@@ -1,0 +1,160 @@
+<?php
+use MediFlow\Core\View;
+use MediFlow\Services\AppointmentService;
+use MediFlow\Services\DocumentService;
+use MediFlow\Services\PatientService;
+
+$age = age_from_dob($p['date_of_birth']);
+$statusBadge = ['active' => 'badge-ok', 'deceased' => 'badge-muted', 'archived' => 'badge-warn'];
+$fmtDate = static fn (?string $d) => $d ? (new DateTimeImmutable($d))->format((string) setting('locale.date_format', 'd M Y')) : '—';
+$id = (int) $p['id'];
+?>
+<div class="page-head">
+  <div>
+    <h1><?= e(trim($p['first_name'] . ' ' . ($p['middle_name'] ?? '') . ' ' . $p['last_name'])) ?></h1>
+    <p><span class="mono"><?= e($p['patient_no']) ?></span> · <?= e(PatientService::SEX[$p['sex']]) ?><?= $age !== null ? ' · ' . ($p['dob_estimated'] ? 'about ' : '') . $age . ' yrs' : '' ?>
+      · <span class="badge <?= $statusBadge[$p['status']] ?>"><?= e(PatientService::STATUS[$p['status']]) ?></span></p>
+  </div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <?php if (can('clinical.view')): ?>
+      <a class="btn btn-primary" href="<?= e(url('/patients/' . $id . '/clinical')) ?>"><?= icon('stethoscope') ?> Clinical record</a>
+    <?php endif; ?>
+    <?php if ($p['status'] === 'active' && can('appointments.manage')): ?>
+      <a class="btn btn-primary" href="<?= e(url('/appointments/new', ['patient' => $id])) ?>"><?= icon('calendar') ?> Book appointment</a>
+    <?php endif; ?>
+    <?php if ($p['status'] !== 'archived' && can('patients.edit')): ?>
+      <a class="btn btn-ghost" href="<?= e(url('/patients/' . $id . '/edit')) ?>"><?= icon('edit') ?> Edit</a>
+    <?php endif; ?>
+  </div>
+</div>
+
+<?php if ($p['status'] === 'archived'): ?>
+  <div class="alert alert-warning"><?= icon('archive') ?><div>Archived <?= e(fmt_datetime($p['archived_at'])) ?> by <?= e($p['archived_by_name'] ?? 'unknown') ?>. Reason: <?= e($p['archive_reason']) ?>. The record is retained and hidden from normal searches.</div></div>
+<?php endif; ?>
+
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="h-demo">
+    <h2 id="h-demo">Demographics</h2>
+    <dl class="kv">
+      <dt>Date of birth</dt><dd><?= e($fmtDate($p['date_of_birth'])) ?><?= $p['dob_estimated'] ? ' <span class="badge badge-muted">estimated</span>' : '' ?></dd>
+      <dt>Phone</dt><dd><?= e($p['phone'] ?? '—') ?></dd>
+      <dt>Email</dt><dd><?= e($p['email'] ?? '—') ?></dd>
+      <dt>Address</dt><dd><?= e(implode(', ', array_filter([$p['address'], $p['city'], $p['state']]))) ?: '—' ?></dd>
+      <dt>Registered</dt><dd><?= e(fmt_datetime($p['created_at'])) ?><?= $p['registered_by_name'] ? ' by ' . e($p['registered_by_name']) : '' ?></dd>
+    </dl>
+  </section>
+  <section class="card" aria-labelledby="h-contacts">
+    <h2 id="h-contacts">Next of kin &amp; emergency contact</h2>
+    <?php if (!$contacts): ?>
+      <p class="muted">No contacts recorded.<?= can('patients.edit') && $p['status'] !== 'archived' ? ' <a href="' . e(url('/patients/' . $id . '/edit')) . '">Add contacts</a>' : '' ?></p>
+    <?php else: ?>
+      <ul class="list">
+        <?php foreach (['next_of_kin' => 'Next of kin', 'emergency' => 'Emergency contact'] as $type => $label): if (empty($contacts[$type])) { continue; } $c = $contacts[$type]; ?>
+          <li><span><span class="muted small"><?= $label ?></span><br><strong><?= e($c['name']) ?></strong><?= $c['relationship'] ? ' <span class="muted">(' . e($c['relationship']) . ')</span>' : '' ?></span>
+            <a href="tel:<?= e(preg_replace('/[^\d+]/', '', $c['phone'])) ?>"><?= icon('phone') ?> <?= e($c['phone']) ?></a></li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+  </section>
+</div>
+
+<?php if ($appointments !== null): ?>
+  <section class="card" style="margin-top:1rem" aria-labelledby="h-appts">
+    <div class="card-head"><h2 id="h-appts"><?= icon('calendar') ?> Appointments &amp; visits</h2></div>
+    <?php if (!$appointments): ?>
+      <div class="empty"><?= icon('calendar') ?><p>No appointments yet.</p></div>
+    <?php else: ?>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th scope="col">Date</th><th scope="col">Doctor</th><th scope="col">Department</th><th scope="col">Type</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            <?php foreach ($appointments as $a): ?>
+              <tr>
+                <td><a href="<?= e(url('/appointments/' . (int) $a['id'])) ?>"><?= e(fmt_datetime($a['starts_at'])) ?></a></td>
+                <td>Dr <?= e($a['doctor_first'] . ' ' . $a['doctor_last']) ?></td>
+                <td><?= e($a['department_name'] ?? '—') ?></td>
+                <td><?= e(AppointmentService::TYPES[$a['type']]) ?></td>
+                <td><?php View::partial('appt_status', ['status' => $a['status']]); ?></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </section>
+<?php endif; ?>
+
+<?php if ($documents !== null): ?>
+  <section class="card" style="margin-top:1rem" id="documents" aria-labelledby="h-docs">
+    <h2 id="h-docs"><?= icon('file') ?> Documents</h2>
+    <?php if (!$documents): ?>
+      <p class="muted">No documents uploaded.</p>
+    <?php else: ?>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Size</th><th scope="col">Uploaded</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            <?php foreach ($documents as $d): $base = '/patients/' . $id . '/documents/' . (int) $d['id']; ?>
+              <tr>
+                <td><strong><?= e($d['title']) ?></strong><div class="muted small"><?= e($d['original_name']) ?></div></td>
+                <td><?= e(DocumentService::CATEGORIES[$d['category']] ?? $d['category']) ?></td>
+                <td class="small"><?= e(number_format($d['size_bytes'] / 1024, 0)) ?> KB</td>
+                <td class="small"><?= e(fmt_datetime($d['created_at'])) ?><div class="muted"><?= e($d['uploaded_by_name'] ?? '') ?></div></td>
+                <td style="white-space:nowrap">
+                  <a class="btn btn-ghost btn-sm" href="<?= e(url($base, ['view' => 1])) ?>" target="_blank" rel="noopener">View<span class="sr-only"> <?= e($d['title']) ?></span></a>
+                  <a class="btn btn-ghost btn-sm" href="<?= e(url($base)) ?>"><?= icon('download') ?><span class="sr-only">Download <?= e($d['title']) ?></span></a>
+                  <form method="post" action="<?= e(url($base . '/delete')) ?>" style="display:inline" data-confirm="Remove “<?= e($d['title']) ?>” from this record?">
+                    <?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">Remove<span class="sr-only"> <?= e($d['title']) ?></span></button>
+                  </form>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+    <?php if ($p['status'] !== 'archived'): ?>
+      <form method="post" action="<?= e(url('/patients/' . $id . '/documents')) ?>" enctype="multipart/form-data" style="margin-top:1rem">
+        <?= csrf_field() ?>
+        <h3>Upload document</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f-document">File <span class="req" aria-hidden="true">*</span></label>
+            <input class="input" type="file" id="f-document" name="document" required accept="application/pdf,image/jpeg,image/png,image/webp" aria-describedby="f-document-hint">
+            <p class="hint" id="f-document-hint">PDF, JPEG, PNG or WebP · max <?= (int) round($maxUpload / 1048576) ?> MB</p>
+          </div>
+          <?php View::partial('select', ['name' => 'category', 'label' => 'Category', 'options' => DocumentService::CATEGORIES, 'value' => 'other', 'required' => true]); ?>
+          <?php View::partial('field', ['name' => 'title', 'label' => 'Title', 'hint' => 'Optional — defaults to the file name', 'attrs' => 'maxlength="150"']); ?>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading="Uploading…"><span class="spinner" aria-hidden="true"></span><span data-label>Upload</span></button></div>
+      </form>
+    <?php endif; ?>
+  </section>
+<?php endif; ?>
+
+<?php if (can('patients.archive')): ?>
+  <section class="card" style="margin-top:1rem" aria-labelledby="h-rec">
+    <h2 id="h-rec">Record management</h2>
+    <p class="muted small">Patient records are never deleted from MediFlow. Archiving hides a record (e.g. a duplicate) while retaining it for medical-records retention obligations.</p>
+    <?php if ($p['status'] === 'archived'): ?>
+      <form method="post" action="<?= e(url('/patients/' . $id . '/restore')) ?>" data-confirm="Restore this patient record?">
+        <?= csrf_field() ?><button class="btn btn-ghost" type="submit"><?= icon('refresh') ?> Restore record</button>
+      </form>
+    <?php else: ?>
+      <div class="grid grid-2">
+        <form method="post" action="<?= e(url('/patients/' . $id . '/archive')) ?>" data-confirm="Archive this patient record? It will be hidden from normal searches.">
+          <?= csrf_field() ?>
+          <?php View::partial('field', ['name' => 'reason', 'label' => 'Reason for archiving', 'required' => true, 'hint' => 'e.g. Duplicate of MF-000123', 'attrs' => 'maxlength="255"']); ?>
+          <div class="form-actions" style="justify-content:flex-start"><button class="btn btn-ghost" type="submit"><?= icon('archive') ?> Archive record</button></div>
+        </form>
+        <?php if ($p['status'] === 'active'): ?>
+          <form method="post" action="<?= e(url('/patients/' . $id . '/deceased')) ?>" data-confirm="Mark this patient as deceased? This prevents new appointments.">
+            <?= csrf_field() ?><input type="hidden" name="confirm" value="1">
+            <p class="small muted">Record a death so that reminders and future bookings stop.</p>
+            <button class="btn btn-ghost" type="submit">Mark as deceased</button>
+          </form>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
+  </section>
+<?php endif; ?>
