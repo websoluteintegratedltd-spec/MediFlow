@@ -3,12 +3,12 @@ use MediFlow\Clinical\PrescriptionService;
 use MediFlow\Core\View;
 
 $printing = ($_GET['print'] ?? '') === '1';
-$badge = ['active' => 'badge-info', 'dispensed' => 'badge-ok', 'cancelled' => 'badge-muted'];
+$badge = ['active' => 'badge-info', 'partially_dispensed' => 'badge-warn', 'dispensed' => 'badge-ok', 'cancelled' => 'badge-muted'];
 ?>
 <?php if (!$printing): ?>
   <div class="page-head">
     <div><h1>Prescription <span class="mono"><?= e($rx['ref']) ?></span></h1>
-      <p><span class="badge <?= $badge[$rx['status']] ?>"><?= e(ucfirst($rx['status'])) ?></span> · issued <?= e(fmt_datetime($rx['created_at'])) ?>
+      <p><span class="badge <?= $badge[$rx['status']] ?>"><?= e(ucfirst(str_replace('_', ' ', $rx['status']))) ?></span> · issued <?= e(fmt_datetime($rx['created_at'])) ?>
         <?= $rx['consultation_ref'] ? ' · <a class="mono" href="' . e(url('/consultations/' . (int) $rx['consultation_id'])) . '">' . e($rx['consultation_ref']) . '</a>' : '' ?></p></div>
     <?php if ($rx['status'] !== 'cancelled'): ?><a class="btn btn-ghost" href="<?= e(url('/prescriptions/' . (int) $rx['id'], ['print' => 1])) ?>" target="_blank" rel="noopener"><?= icon('file') ?> Print</a><?php endif; ?>
   </div>

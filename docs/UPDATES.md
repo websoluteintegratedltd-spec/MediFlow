@@ -122,5 +122,14 @@ The run's log names the two backup files. With file-manager or SSH access:
   - add the cron job (`bin/cron.php`);
   - work through `docs/PRIVACY_CONFIG.md`.
 - The root `.htaccess` is not replaced by updates. Add `bin` to its deny rule:
-  `RewriteRule ^(app|bin|config|database|storage|views|docs|tools|dist|licensing-server)(/|$) - [F,L]`.
+  `RewriteRule ^(app|bin|config|database|storage|views|docs|tools|tests|dist|licensing-server)(/|$) - [F,L]`.
   The scripts refuse to run over HTTP anyway.
+
+## Upgrading to 0.9.0
+
+- No database changes. 0.9.0 adds the fresh-install package (`tools/build-dist.php`), the acceptance test suite (`tests/`), more documentation, operational settings and hosting-check corrections.
+- **Two kinds of package:**
+  - `mediflow-X.Y.Z-install.tar.gz` (from `tools/build-dist.php`) is for **new** installations only.
+  - `mediflow-X.Y.Z.tar.gz` plus its signed manifest (from `tools/build-release.php`) is the **update** package, installed through Software updates.
+  - Never extract an install package over an existing installation.
+- Versions may now carry a pre-release suffix (`1.0.0-rc.1`). Only installations already running 0.9.0 or later accept such packages. Ship releases to older installations as plain `X.Y.Z`.

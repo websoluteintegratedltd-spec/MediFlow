@@ -239,3 +239,18 @@ Operational guides: `docs/PRIVACY_CONFIG.md`, `docs/SECURITY.md`, `docs/BACKUP_R
   - A run is serialised with `flock`. Rows left `running` by a crash are marked failed on the next run.
   - The database dump is taken while the backup's own history row says "running", so `bin/restore.php` completes that row after restoring.
   - Restores are CLI-only (`bin/restore.php`).
+
+## 14. Phase 9 notes (deployment and final testing)
+
+Evidence and the go-live checklist: `docs/RELEASE_CHECKLIST.md`. Test suite: `tests/README.md`.
+
+- **Install package:** `tools/build-dist.php`.
+  - Contents: the release-managed files, plus the root, `config/` and `storage/` `.htaccess` files and an empty storage skeleton. It refuses to package `env.php`, install keys or locks.
+  - Output is `.tar.gz` (plus `.zip` when the zip extension exists), because neither XAMPP's CLI nor many hosts ship the zip extension. cPanel File Manager extracts both.
+- **Acceptance tests:**
+  - They drive installed copies over HTTP (`tests/lib.php` fills real forms from the rendered page, CSRF token included).
+  - Expected access in the permission matrix is computed from `routes.php` and the role table, not hand-written, so a missing `perm:` guard or an over-granted role fails the run.
+  - The runner fails on any new PHP warning in the target's log. That is how the missing `partially_dispensed` label was found.
+- **Version strings:** release manifests may use `X.Y.Z-(alpha|beta|rc).N`; `version_compare()` orders pre-releases before the final release.
+- **Dispensing:** a prescription whose whole-number quantities have been fully supplied becomes `dispensed` even if the pharmacist forgets the "complete" tick, so it doesn't linger in the queue or show "partly collected" in the portal.
+- **Reference docs** `DATABASE.md` and `ROLES.md` are generated from a fresh install (`tools/generate-reference-docs.php`), so they cannot drift from the migrations.

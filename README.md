@@ -22,8 +22,23 @@ configuration, users, documents, audit log and backups. There is no shared patie
 | 5 Billing & discounts, payments incl. Paystack, pharmacy & inventory, dispensing, reports & exports | Done (v0.5.0) |
 | 6 Patient portal: activation codes, appointments & requests, released results, medicines, bills & online payment, information requests | Done (v0.6.0) |
 | 7 Signed licences (offline-verified), licensing & update server, signed update packages, verified backups, automatic and manual rollback | Done (v0.7.0) |
-| 8 Legal pages, cookie consent, consent ledger, data exports, record of processing, breach register, retention, optional/required two-factor sign-in, encrypted backups + restore, security & accessibility testing | **Done (v0.8.0)** |
-| 9 Deployment and final testing | Not started |
+| 8 Legal pages, cookie consent, consent ledger, data exports, record of processing, breach register, retention, optional/required two-factor sign-in, encrypted backups + restore, security & accessibility testing | Done (v0.8.0) |
+| 9 Install package, acceptance test suite (journey, permissions, security, payments, backup, update/rollback, performance), full documentation | **Release candidate (v0.9.0)**: 1.0.0 after the live checks in `docs/RELEASE_CHECKLIST.md` |
+
+## Documentation
+
+| For | Document |
+|---|---|
+| Overview of what MediFlow is | this README, `docs/ARCHITECTURE.md` |
+| Installing on cPanel, hosting requirements | `docs/INSTALLATION.md` |
+| Hospital administrators | `docs/ADMIN_MANUAL.md`, `docs/ROLES.md` |
+| Data protection set-up | `docs/PRIVACY_CONFIG.md` |
+| Security | `docs/SECURITY.md`, `docs/THIRD_PARTY.md` |
+| Backups and restore | `docs/BACKUP_RESTORE.md` |
+| Updates, rollback, licensing | `docs/UPDATES.md`, `docs/LICENSING.md` |
+| Problems | `docs/TROUBLESHOOTING.md` |
+| Developers | `docs/DATABASE.md`, `docs/API.md`, `tests/README.md` |
+| Release sign-off | `docs/RELEASE_CHECKLIST.md` |
 
 ## Requirements
 
@@ -49,6 +64,8 @@ app/Auth           Auth (sessions, permissions), Mfa + Totp (two-factor), RateLi
 app/Privacy        legal pages, cookie consent, consent ledger, patient export, retention
 app/Backup         encrypted backup format (BackupCipher) and BackupManager
 bin/               CLI only: cron.php (scheduled backups + housekeeping), restore.php
+tools/             Web Solute only: keygen, build-release (update packages), build-dist (install packages), generate-reference-docs
+tests/             acceptance tests run against installed test copies (never shipped)
 app/Middleware     route guards: auth, guest, perm:<permission>
 app/Repositories   all SQL
 app/Services       AuditLogger (hash-chained), SettingsService, BrandingService
