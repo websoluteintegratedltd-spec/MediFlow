@@ -45,6 +45,14 @@ $statusColours = [
     <a class="card stat" href="<?= e(url('/lab')) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon teal"><?= icon('flask') ?></span><div><div class="stat-value"><?= (int) $lab['pending'] ?></div><div class="stat-label">Open lab requests<?= $lab['urgent'] ? ' · ' . (int) $lab['urgent'] . ' urgent' : '' ?></div></div></a>
     <a class="card stat" href="<?= e(url('/lab', ['status' => 'awaiting_verification'])) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon rose"><?= icon('check') ?></span><div><div class="stat-value"><?= (int) $lab['awaiting'] ?></div><div class="stat-label">Results awaiting verification</div></div></a>
   <?php endif; ?>
+  <?php if (isset($billing)): ?>
+    <a class="card stat" href="<?= e(url('/billing')) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon teal"><?= icon('billing') ?></span><div><div class="stat-value"><?= e(money($billing['today_minor'])) ?></div><div class="stat-label">Collected today</div></div></a>
+    <a class="card stat" href="<?= e(url('/billing', ['status' => 'outstanding'])) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon rose"><?= icon('alert') ?></span><div><div class="stat-value"><?= e(money($billing['outstanding_minor'])) ?></div><div class="stat-label">Outstanding (<?= (int) $billing['outstanding_count'] ?> invoices)</div></div></a>
+  <?php endif; ?>
+  <?php if (isset($pharmacy)): ?>
+    <a class="card stat" href="<?= e(url('/pharmacy')) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon"><?= icon('pill') ?></span><div><div class="stat-value"><?= (int) $pharmacy['queue'] ?></div><div class="stat-label">Prescriptions to dispense</div></div></a>
+    <a class="card stat" href="<?= e(url('/pharmacy/stock', ['filter' => 'low'])) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon rose"><?= icon('alert') ?></span><div><div class="stat-value"><?= (int) $pharmacy['low'] ?></div><div class="stat-label">Low stock · <?= (int) $pharmacy['expired'] ?> expired batches</div></div></a>
+  <?php endif; ?>
   <?php if (isset($activeStaff) && !isset($todayCount)): ?>
     <div class="card stat"><span class="stat-icon teal"><?= icon('staff') ?></span><div><div class="stat-value"><?= (int) $activeStaff ?></div><div class="stat-label">Active staff</div></div></div>
   <?php endif; ?>

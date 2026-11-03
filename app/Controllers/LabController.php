@@ -154,6 +154,11 @@ final class LabController extends Controller
         if ($repo->codeExists($d['code'], $test ? (int) $test['id'] : null)) {
             $errors['code'] = 'Another test already uses this code.';
         }
+        $priceRaw = trim((string) $request->input('price', ''));
+        $price = $priceRaw === '' ? null : to_minor($priceRaw);
+        if ($priceRaw !== '' && $price === null) {
+            $errors['price'] = 'Enter a valid price, or leave blank if this test is not billed.';
+        }
         if ($errors) {
             $this->failBack($errors, $d);
         }
@@ -162,6 +167,7 @@ final class LabController extends Controller
             $row[$k] = $d[$k] === '' ? null : $d[$k];
         }
         $row['is_active'] = $d['is_active'] === '1' ? 1 : 0;
+        $row['price_minor'] = $price;
         $row['category'] = $d['category'];
         $newId = $repo->saveTest($test ? (int) $test['id'] : null, $row);
         AuditLogger::log($test ? 'lab.test_updated' : 'lab.test_created', $newId, 'lab_test', ['code' => $d['code']]);

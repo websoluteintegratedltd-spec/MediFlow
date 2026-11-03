@@ -95,6 +95,12 @@ final class LabService
             return $id;
         });
         AuditLogger::log('lab.order_created', $id, 'lab_order', ['patient_id' => (int) $patient['id'], 'tests' => count($tests), 'priority' => $priority]);
+
+        // Bill each priced test once (origin = lab_result:ID). Never blocks the request.
+        foreach ($this->repo->results($id) as $r) {
+            $price = (int) ($this->repo->test((int) $r['lab_test_id'])['price_minor'] ?? 0);
+            \MediFlow\Billing\BillingService::chargeQuietly((int) $patient['id'], 'lab_result:' . (int) $r['id'], 'laboratory', $r['test_name'], 1, $price);
+        }
         return $id;
     }
 
@@ -189,6 +195,22 @@ final class LabService
             }
         });
         AuditLogger::log('lab.order_cancelled', (int) $order['id'], 'lab_order');
+
+        // Release charges still on a draft bill; issued bills need the accounts team.
+        $unreleased = 0;
+        foreach ($this->repo->results((int) $order['id']) as $r) {
+            try {
+                if (!(new \MediFlow\Billing\BillingService())->removeByOrigin('lab_result:' . (int) $r['id'])) {
+                    $unreleased++;
+                }
+            } catch (\Throwable $e) {
+                error_log('[MediFlow billing] could not release lab charge: ' . $e->getMessage());
+                $unreleased++;
+            }
+        }
+        if ($unreleased) {
+            AuditLogger::log('billing.refund_review_needed', (int) $order['patient_id'], 'patient', ['lab_order_id' => (int) $order['id'], 'lines' => $unreleased]);
+        }
     }
 
     /** @return array{0:?string,1:?string,2:string} numeric value, flag, display value */

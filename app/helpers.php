@@ -145,10 +145,42 @@ function page_url(string $path, array $query, int $page): string
     return url($path, array_filter($query, static fn ($v) => $v !== '' && $v !== null) + ['page' => $page]);
 }
 
-function money(float|int|string $amount): string
+function currency_code(): string
 {
-    $symbol = ['NGN' => '₦', 'USD' => '$', 'GBP' => '£', 'EUR' => '€', 'GHS' => 'GH₵', 'KES' => 'KSh'][(string) setting('locale.currency', 'NGN')] ?? '';
-    return $symbol . number_format((float) $amount, 2);
+    return (string) setting('locale.currency', 'NGN');
+}
+
+/** Format integer minor units (kobo/cents) for display, e.g. 150050 → ₦1,500.50. */
+function money(int|string|null $minor): string
+{
+    $symbol = ['NGN' => '₦', 'USD' => '$', 'GBP' => '£', 'EUR' => '€', 'GHS' => 'GH₵', 'KES' => 'KSh'][currency_code()] ?? '';
+    $minor = (int) $minor;
+    $sign = $minor < 0 ? '-' : '';
+    $abs = abs($minor);
+    return $sign . $symbol . number_format(intdiv($abs, 100)) . '.' . str_pad((string) ($abs % 100), 2, '0', STR_PAD_LEFT);
+}
+
+/**
+ * Parse a user-entered amount ("1,500.5", "1500") into integer minor units without floating-point maths.
+ * Returns null for anything that is not a non-negative amount with at most 2 decimals.
+ */
+function to_minor(?string $input): ?int
+{
+    $s = str_replace([',', ' ', '₦'], '', trim((string) $input));
+    if (!preg_match('/^(\d{1,13})(?:\.(\d{1,2}))?$/', $s, $m)) {
+        return null;
+    }
+    return (int) $m[1] * 100 + (int) str_pad($m[2] ?? '0', 2, '0');
+}
+
+/** Minor units to a plain editable string, e.g. 150050 → "1500.50". */
+function minor_to_input(int|string|null $minor): string
+{
+    if ($minor === null || $minor === '') {
+        return '';
+    }
+    $minor = (int) $minor;
+    return intdiv($minor, 100) . '.' . str_pad((string) ($minor % 100), 2, '0', STR_PAD_LEFT);
 }
 
 function initials(string $first, string $last): string

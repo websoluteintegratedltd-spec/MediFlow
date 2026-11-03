@@ -24,6 +24,7 @@ $v = static function (string $k, string $default = '') use ($t): string {
       <?php View::partial('select', ['name' => 'result_type', 'label' => 'Result type', 'options' => ['numeric' => 'Numeric', 'text' => 'Free text', 'choice' => 'Choice list'], 'value' => $v('result_type', 'numeric'), 'required' => true]); ?>
       <?php View::partial('field', ['name' => 'choices', 'label' => 'Choices (for choice list)', 'value' => $v('choices'), 'hint' => 'Comma-separated, e.g. Positive,Negative,Invalid', 'attrs' => 'maxlength="255"']); ?>
       <?php View::partial('field', ['name' => 'unit', 'label' => 'Unit', 'value' => $v('unit'), 'hint' => 'e.g. g/dL, mmol/L', 'attrs' => 'maxlength="30"']); ?>
+      <?php View::partial('field', ['name' => 'price', 'label' => 'Price', 'value' => old('price', minor_to_input($t['price_minor'] ?? null)), 'hint' => 'Charged to the patient\'s bill when requested. Leave blank if not billed.', 'attrs' => 'inputmode="decimal"']); ?>
       <?php View::partial('field', ['name' => 'turnaround_hours', 'label' => 'Target turnaround (hours)', 'type' => 'number', 'value' => $v('turnaround_hours'), 'attrs' => 'min="0" max="2000"']); ?>
       <?php View::partial('field', ['name' => 'ref_low', 'label' => 'Reference range — low', 'value' => $v('ref_low'), 'attrs' => 'inputmode="decimal"']); ?>
       <?php View::partial('field', ['name' => 'ref_high', 'label' => 'Reference range — high', 'value' => $v('ref_high'), 'attrs' => 'inputmode="decimal"']); ?>
