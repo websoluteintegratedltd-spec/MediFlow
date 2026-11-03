@@ -26,6 +26,26 @@ final class SettingsController extends Controller
         ]);
     }
 
+    /** Module switches that previously existed only as database settings. */
+    public function saveOperations(Request $request): void
+    {
+        $days = filter_var($request->input('expiry_days', ''), FILTER_VALIDATE_INT);
+        if ($days === false || $days < 7 || $days > 365) {
+            $this->failBack(['expiry_days' => 'Enter a number of days between 7 and 365.']);
+        }
+        $changed = SettingsService::setMany([
+            'portal.enabled' => $request->input('portal_enabled') === '1' ? '1' : '0',
+            'portal.show_prescriptions' => $request->input('portal_prescriptions') === '1' ? '1' : '0',
+            'lab.independent_verification' => $request->input('lab_independent') === '1' ? '1' : '0',
+            'pharmacy.expiry_warning_days' => (string) $days,
+        ], Auth::id());
+        if ($changed) {
+            AuditLogger::log('settings.updated', null, 'settings', ['keys' => $changed]);
+        }
+        Session::flash('success', $changed ? 'Operational settings saved.' : 'No changes to save.');
+        Response::redirect('/settings#operations');
+    }
+
     public function update(Request $request): void
     {
         $fields = SettingsService::profileFields();

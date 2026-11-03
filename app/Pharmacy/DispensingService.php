@@ -28,6 +28,22 @@ final class DispensingService
      * @param array<int, array{medicine_id:string, quantity:string}> $lines keyed by prescription_item_id
      * @return int dispensation id
      */
+    /** Every line has a whole-number prescribed quantity and at least that much has been dispensed against it. */
+    private function fullySupplied(int $rxId): bool
+    {
+        $rows = $this->repo->db()->all(
+            'SELECT i.quantity, COALESCE((SELECT SUM(d.quantity) FROM dispensation_items d WHERE d.prescription_item_id = i.id), 0) AS supplied
+             FROM prescription_items i WHERE i.prescription_id = ?',
+            [$rxId]
+        );
+        foreach ($rows as $r) {
+            if (!preg_match('/^\s*(\d+)\s*$/', (string) $r['quantity'], $m) || (int) $r['supplied'] < (int) $m[1]) {
+                return false;
+            }
+        }
+        return (bool) $rows;
+    }
+
     public function dispense(array $rx, array $lines, bool $complete, string $notes): int
     {
         if (!in_array($rx['status'], ['active', 'partially_dispensed'], true)) {
@@ -96,6 +112,9 @@ final class DispensingService
                 // Link the prescription line to the catalogue item actually used.
                 $db->run('UPDATE prescription_items SET medicine_id = ? WHERE id = ? AND medicine_id IS NULL', [(int) $w['med']['id'], (int) $w['item']['id']]);
             }
+            // Fully supplied also completes it, so a forgotten tick does not leave the prescription in the queue
+            // (and "partly collected" in the patient's portal). Only whole-number quantities can be judged this way.
+            $complete = $complete || $this->fullySupplied((int) $rx['id']);
             $db->run('UPDATE prescriptions SET status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [$complete ? 'dispensed' : 'partially_dispensed', (int) $rx['id']]);
             return $did;
         });

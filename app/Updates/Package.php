@@ -33,7 +33,7 @@ final class Package
                 throw new RuntimeException("The release manifest is missing \"$k\".");
             }
         }
-        if (!preg_match('/^\d+\.\d+\.\d+$/', (string) $m['version']) || !preg_match('/^[a-f0-9]{64}$/', (string) $m['sha256'])) {
+        if (!preg_match('/^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$/', (string) $m['version']) || !preg_match('/^[a-f0-9]{64}$/', (string) $m['sha256'])) {
             throw new RuntimeException('The release manifest is malformed.');
         }
         return $m;

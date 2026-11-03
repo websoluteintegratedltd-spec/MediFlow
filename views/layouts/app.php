@@ -30,7 +30,7 @@ $nav = [
         ['/lab/tests', 'Lab test catalogue', 'flask', 'lab.catalogue'],
         ['/settings', 'Hospital settings', 'settings', 'settings.manage'],
         ['/pharmacy/stock', 'Medicines & stock', 'pill', 'inventory.manage'],
-        ['/settings/payments', 'Payment settings', 'key', 'updates.manage'],
+        ['/settings/payments', 'Payment settings', 'key', 'super_admin'],
         ['/system/licence', 'Licence', 'shield', 'updates.manage'],
         ['/system/updates', 'Software updates', 'refresh', 'updates.manage'],
         ['/system/backups', 'Backups', 'database', 'backups.manage'],
@@ -40,7 +40,10 @@ $nav = [
         ['/privacy/requests', 'Information requests', 'shield', 'privacy.manage'],
     ],
 ];
-$allowed = static function (string $perms): bool {
+$allowed = static function (string $perms) use ($user): bool {
+    if ($perms === 'super_admin') { // pages restricted to the role itself (e.g. payment gateway secret keys)
+        return ($user['role_slug'] ?? '') === 'super_admin';
+    }
     foreach (explode(',', $perms) as $p) {
         if (can($p)) {
             return true;

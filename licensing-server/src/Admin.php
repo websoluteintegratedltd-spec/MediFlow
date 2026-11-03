@@ -199,7 +199,7 @@ final class Admin
             self::flash('error', 'The package does not match its manifest (size or SHA-256).');
             self::redirect('/releases');
         }
-        if (!preg_match('/^\d+\.\d+\.\d+$/', (string) $man['version']) || q('SELECT 1 FROM releases WHERE version = ?', [$man['version']])->fetchColumn()) {
+        if (!preg_match('/^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$/', (string) $man['version']) || q('SELECT 1 FROM releases WHERE version = ?', [$man['version']])->fetchColumn()) {
             self::flash('error', 'Invalid version, or this version was already uploaded.');
             self::redirect('/releases');
         }

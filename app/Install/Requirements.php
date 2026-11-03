@@ -31,7 +31,7 @@ final class Requirements
         }
         $checks['argon'] = ['Argon2id password hashing', defined('PASSWORD_ARGON2ID') ? 'pass' : 'warn', defined('PASSWORD_ARGON2ID') ? 'Available' : 'Unavailable — bcrypt will be used'];
 
-        foreach (['config', 'storage', 'storage/sessions', 'storage/logs', 'storage/uploads', 'storage/backups', 'storage/cache'] as $dir) {
+        foreach (['config', 'storage', 'storage/sessions', 'storage/logs', 'storage/uploads', 'storage/backups', 'storage/cache', 'storage/updates'] as $dir) {
             $path = MF_ROOT . '/' . $dir;
             if (!is_dir($path)) {
                 @mkdir($path, 0750, true);
@@ -58,7 +58,7 @@ final class Requirements
 
         $checks['storage_exposed'] = self::probeStorageExposure();
 
-        $checks['cron'] = ['Cron jobs', 'warn', 'Cannot be detected automatically — configure in cPanel for scheduled backups (optional)'];
+        $checks['cron'] = ['Cron jobs', 'warn', 'Cannot be detected here — after installing, add the cron job shown on the Backups page (needed for scheduled backups and daily housekeeping; the page shows when it last ran)'];
 
         return $checks;
     }

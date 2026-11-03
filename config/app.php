@@ -6,7 +6,7 @@
 return [
     'app' => [
         'name'     => 'MediFlow',
-        'version'  => '0.8.0',
+        'version'  => '0.9.0',
         'vendor'   => 'Web Solute Integrated Ltd',
         'vendor_url'   => 'https://websolute.com.ng/',
         'vendor_email' => 'websoluteintegratedltd@gmail.com',
@@ -33,7 +33,7 @@ return [
         'php_min'        => '8.2.0',
         'mysql_min'      => '8.0.0',
         'mariadb_min'    => '10.4.0',
-        'extensions'     => ['pdo', 'pdo_mysql', 'openssl', 'mbstring', 'json', 'fileinfo', 'session', 'ctype', 'filter'],
-        'optional_ext'   => ['gd' => 'Logo/image re-encoding', 'curl' => 'Licence & update checks, Paystack', 'zip' => 'One-click update packages', 'sodium' => 'Faster signature checks (OpenSSL is used otherwise)'],
+        'extensions'     => ['pdo', 'pdo_mysql', 'openssl', 'mbstring', 'json', 'fileinfo', 'session', 'ctype', 'filter', 'zlib'],
+        'optional_ext'   => ['gd' => 'Logo/image re-encoding', 'curl' => 'Online licence & update checks, update downloads, Paystack'],
     ],
 ];

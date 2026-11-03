@@ -278,6 +278,7 @@ $router->group(['auth'], function ($r) {
     $r->get('/settings', [SettingsController::class, 'edit'], ['perm:settings.manage']);
     $r->post('/settings', [SettingsController::class, 'update'], ['perm:settings.manage']);
     $r->post('/settings/logo/remove', [SettingsController::class, 'removeLogo'], ['perm:settings.manage']);
+    $r->post('/settings/operations', [SettingsController::class, 'saveOperations'], ['perm:settings.manage']);
 
     $r->get('/roles', [RolesController::class, 'index'], ['perm:roles.manage,staff.manage']);
     $r->post('/roles/mfa', [RolesController::class, 'saveMfa'], ['perm:roles.manage']);
