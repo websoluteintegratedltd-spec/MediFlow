@@ -57,6 +57,13 @@ final class DashboardController extends Controller
         if (can('lab.view')) {
             $data['lab'] = (new \MediFlow\Clinical\LabRepository($db))->counts();
         }
+        if (can('billing.view')) {
+            $billing = new \MediFlow\Billing\BillingRepository($db);
+            $data['billing'] = $billing->counts() + ['today_minor' => array_sum(array_map('intval', $billing->collectedByMethod(local_to_utc("$today 00:00"), local_to_utc("$tomorrow 00:00"))))];
+        }
+        if (can('pharmacy.view')) {
+            $data['pharmacy'] = (new \MediFlow\Pharmacy\PharmacyRepository($db))->counts($today, local_now()->modify('+' . max(1, (int) setting('pharmacy.expiry_warning_days', '90')) . ' days')->format('Y-m-d'));
+        }
         if (can('clinical.write')) {
             $data['draftConsultations'] = (new \MediFlow\Clinical\ConsultationRepository($db))->countDrafts((int) $user['id']);
         }

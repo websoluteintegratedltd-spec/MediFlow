@@ -69,6 +69,7 @@ final class PatientController extends Controller
             'contacts'     => $repo->contacts((int) $patient['id']),
             'appointments' => can('appointments.view') ? (new AppointmentRepository())->forPatient((int) $patient['id']) : null,
             'documents'    => can('patients.documents') ? $repo->documents((int) $patient['id']) : null,
+            'invoices'     => can('billing.view') ? (new \MediFlow\Billing\BillingRepository())->forPatient((int) $patient['id']) : null,
             'maxUpload'    => (new DocumentService())->maxBytes(),
         ]);
     }

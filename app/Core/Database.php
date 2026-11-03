@@ -89,8 +89,15 @@ final class Database
         return (int) $this->pdo->lastInsertId();
     }
 
+    /**
+     * Run $fn in a transaction. Nested calls join the outer transaction (MySQL has no true nesting),
+     * so e.g. an audit entry written inside a billing transaction commits or rolls back with it.
+     */
     public function transaction(callable $fn): mixed
     {
+        if ($this->pdo->inTransaction()) {
+            return $fn($this);
+        }
         $this->pdo->beginTransaction();
         try {
             $result = $fn($this);

@@ -5,6 +5,9 @@ namespace MediFlow\Core;
 
 final class App
 {
+    /** Paths that receive signed server-to-server callbacks (no session, no CSRF). */
+    private const WEBHOOKS = ['/webhooks/paystack'];
+
     public function run(): void
     {
         Security::sendHeaders();
@@ -16,9 +19,13 @@ final class App
                 return;
             }
 
-            Session::start();
+            // Server-to-server webhooks authenticate by signature, not by session cookie + CSRF token.
+            $isWebhook = in_array($request->path, self::WEBHOOKS, true);
+            if (!$isWebhook) {
+                Session::start();
+            }
 
-            if ($request->isPost() && !Csrf::verify($request)) {
+            if ($request->isPost() && !$isWebhook && !Csrf::verify($request)) {
                 Response::abort(403, 'Your form expired. Please go back, refresh the page and try again.');
             }
 
@@ -46,6 +53,12 @@ final class App
     private function guardPendingMigrations(Request $request): void
     {
         if (in_array($request->path, ['/login', '/logout', '/system/update', '/branding/logo'], true)) {
+            return;
+        }
+        if (in_array($request->path, self::WEBHOOKS, true)) {
+            if ((new Migrator(Database::instance()->pdo()))->pending()) {
+                Response::abort(503, 'Updating'); // the payment provider retries later
+            }
             return;
         }
         if (!(new Migrator(Database::instance()->pdo()))->pending()) {

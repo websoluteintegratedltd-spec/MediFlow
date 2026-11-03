@@ -84,6 +84,29 @@ $id = (int) $p['id'];
   </section>
 <?php endif; ?>
 
+<?php if ($invoices !== null): ?>
+  <section class="card" style="margin-top:1rem" id="billing" aria-labelledby="h-bill">
+    <div class="card-head"><h2 id="h-bill"><?= icon('billing') ?> Billing</h2>
+      <?php if (can('billing.manage') && $p['status'] !== 'archived'): ?>
+        <form method="post" action="<?= e(url('/patients/' . $id . '/invoices')) ?>"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">Open current bill</button></form>
+      <?php endif; ?></div>
+    <?php if (!$invoices): ?><p class="muted">No invoices.</p><?php else:
+        $owing = array_sum(array_map(static fn ($i) => in_array($i['status'], ['issued', 'partially_paid'], true) ? (int) $i['balance_minor'] : 0, $invoices)); ?>
+      <?php if ($owing > 0): ?><div class="alert alert-warning"><?= icon('alert') ?><div>Outstanding balance: <strong><?= e(money($owing)) ?></strong></div></div><?php endif; ?>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">Invoice</th><th scope="col">Date</th><th scope="col" class="num">Total</th><th scope="col" class="num">Balance</th><th scope="col">Status</th></tr></thead>
+        <tbody><?php foreach ($invoices as $i): ?>
+          <tr><td class="mono"><a href="<?= e(url('/billing/invoices/' . (int) $i['id'])) ?>"><?= e($i['invoice_no']) ?></a></td>
+            <td class="small"><?= e(fmt_datetime($i['issued_at'] ?? $i['created_at'], false)) ?></td>
+            <td class="num"><?= e(money($i['total_minor'])) ?></td>
+            <td class="num"><?= e(money($i['status'] === 'cancelled' ? 0 : $i['balance_minor'])) ?></td>
+            <td><?= e(MediFlow\Billing\BillingService::STATUS[$i['status']]) ?></td></tr>
+        <?php endforeach; ?></tbody>
+      </table></div>
+    <?php endif; ?>
+  </section>
+<?php endif; ?>
+
 <?php if ($documents !== null): ?>
   <section class="card" style="margin-top:1rem" id="documents" aria-labelledby="h-docs">
     <h2 id="h-docs"><?= icon('file') ?> Documents</h2>

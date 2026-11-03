@@ -59,6 +59,65 @@ final class SettingsController extends Controller
         Response::redirect('/settings');
     }
 
+    /** Payment gateway keys. Super Administrator only: these keys can move money. */
+    public function payments(Request $request): void
+    {
+        $this->requireSuperAdmin();
+        $secret = \MediFlow\Billing\PaystackService::secretKey();
+        $this->view('settings/payments', [
+            'pageTitle'   => 'Payment settings',
+            'enabled'     => setting('paystack.enabled') === '1',
+            'publicKey'   => (string) setting('paystack.public_key', ''),
+            'hasSecret'   => $secret !== null,
+            'secretHint'  => $secret ? substr($secret, 0, 8) . '…' . substr($secret, -4) : null,
+            'mode'        => \MediFlow\Billing\PaystackService::mode(),
+            'webhookUrl'  => \MediFlow\Billing\PaystackService::absoluteUrl('/webhooks/paystack'),
+            'callbackUrl' => \MediFlow\Billing\PaystackService::absoluteUrl('/payments/paystack/callback'),
+            'currencyOk'  => in_array(currency_code(), \MediFlow\Billing\PaystackService::SUPPORTED, true),
+        ]);
+    }
+
+    public function savePayments(Request $request): void
+    {
+        $this->requireSuperAdmin();
+        $public = trim((string) $request->input('public_key', ''));
+        $secret = trim($request->raw('secret_key'));
+        $enable = $request->input('enabled') === '1';
+        if ($public !== '' && !preg_match('/^pk_(test|live)_[A-Za-z0-9]{10,}$/', $public)) {
+            $this->failBack(['public_key' => 'A Paystack public key starts with pk_test_ or pk_live_.'], ['public_key' => $public]);
+        }
+        if ($secret !== '' && !preg_match('/^sk_(test|live)_[A-Za-z0-9]{10,}$/', $secret)) {
+            $this->failBack(['secret_key' => 'A Paystack secret key starts with sk_test_ or sk_live_.'], ['public_key' => $public]);
+        }
+        $existing = \MediFlow\Billing\PaystackService::secretKey();
+        $effectiveSecret = $secret !== '' ? $secret : $existing;
+        if ($public !== '' && $effectiveSecret && (str_starts_with($public, 'pk_live_') !== str_starts_with($effectiveSecret, 'sk_live_'))) {
+            $this->failBack(['public_key' => 'The public and secret keys must both be test keys or both be live keys.'], ['public_key' => $public]);
+        }
+        if ($enable && (!$effectiveSecret || $public === '')) {
+            $this->failBack(['secret_key' => 'Enter both keys before enabling online payments.'], ['public_key' => $public]);
+        }
+        $values = ['paystack.public_key' => $public ?: null, 'paystack.enabled' => $enable ? '1' : '0'];
+        if ($secret !== '') {
+            $values['paystack.secret_enc'] = \MediFlow\Services\Crypto::encrypt($secret); // never stored or logged in plain text
+        }
+        if ($request->input('clear_secret') === '1') {
+            $values['paystack.secret_enc'] = null;
+            $values['paystack.enabled'] = '0';
+        }
+        $changed = SettingsService::setMany($values, Auth::id());
+        AuditLogger::log('settings.payments_updated', null, 'settings', ['keys' => $changed, 'secret_changed' => $secret !== '' || $request->input('clear_secret') === '1']);
+        Session::flash('success', 'Payment settings saved.');
+        Response::redirect('/settings/payments');
+    }
+
+    private function requireSuperAdmin(): void
+    {
+        if ((Auth::user()['role_slug'] ?? '') !== 'super_admin') {
+            Response::abort(403, 'Only a Super Administrator can manage payment gateway keys.');
+        }
+    }
+
     public function removeLogo(Request $request): void
     {
         BrandingService::deleteLogo(setting('hospital.logo'));

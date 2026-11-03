@@ -64,6 +64,12 @@ final class ConsultationService
             return $id;
         });
         AuditLogger::log('clinical.consultation_started', $id, 'consultation', ['patient_id' => (int) $patient['id']]);
+
+        // Optional automatic consultation fee (configured on the billing price list).
+        $sid = (string) setting('billing.consultation_service_id', '');
+        if ($sid !== '' && ($svc = (new \MediFlow\Billing\BillingRepository())->service((int) $sid)) && $svc['is_active']) {
+            \MediFlow\Billing\BillingService::chargeQuietly((int) $patient['id'], 'consultation:' . $id, 'consultation', $svc['name'], 1, (int) $svc['price_minor']);
+        }
         return $id;
     }
 

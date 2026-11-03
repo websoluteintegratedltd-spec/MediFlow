@@ -6,6 +6,10 @@
 
 use MediFlow\Controllers\AccountController;
 use MediFlow\Controllers\AppointmentController;
+use MediFlow\Controllers\BillingController;
+use MediFlow\Controllers\PaystackController;
+use MediFlow\Controllers\PharmacyController;
+use MediFlow\Controllers\ReportController;
 use MediFlow\Controllers\ClinicalController;
 use MediFlow\Controllers\ConsultationController;
 use MediFlow\Controllers\LabController;
@@ -23,6 +27,10 @@ use MediFlow\Controllers\SettingsController;
 
 $router->get('/', [AuthController::class, 'home']);
 $router->get('/branding/logo', [BrandingController::class, 'logo']);
+
+// Public payment endpoints: no sign-in (the payer may be on their own phone). Server-side verification only.
+$router->get('/payments/paystack/callback', [PaystackController::class, 'callback']);
+$router->post('/webhooks/paystack', [PaystackController::class, 'webhook']);
 
 $router->group(['guest'], function ($r) {
     $r->get('/login', [AuthController::class, 'showLogin']);
@@ -97,6 +105,48 @@ $router->group(['auth'], function ($r) {
     $r->post('/lab/orders/{id}/results/{rid}/verify', [LabController::class, 'verify'], ['perm:lab.verify']);
     $r->post('/lab/orders/{id}/results/{rid}/amend', [LabController::class, 'amend'], ['perm:lab.verify']);
     $r->post('/lab/orders/{id}/cancel', [LabController::class, 'cancel'], ['perm:lab.request,lab.process']);
+
+    // Billing & payments
+    $r->get('/billing', [BillingController::class, 'index'], ['perm:billing.view']);
+    $r->get('/billing/services', [BillingController::class, 'services'], ['perm:billing.manage']);
+    $r->post('/billing/services', [BillingController::class, 'saveService'], ['perm:billing.manage']);
+    $r->post('/billing/services/consultation-fee', [BillingController::class, 'setConsultationFee'], ['perm:billing.manage']);
+    $r->post('/billing/services/{id}', [BillingController::class, 'saveService'], ['perm:billing.manage']);
+    $r->post('/patients/{id}/invoices', [BillingController::class, 'open'], ['perm:billing.manage']);
+    $r->get('/billing/invoices/{id}', [BillingController::class, 'show'], ['perm:billing.view']);
+    $r->post('/billing/invoices/{id}/lines', [BillingController::class, 'addLine'], ['perm:billing.manage']);
+    $r->post('/billing/invoices/{id}/lines/{item}/delete', [BillingController::class, 'removeLine'], ['perm:billing.manage']);
+    $r->post('/billing/invoices/{id}/issue', [BillingController::class, 'issue'], ['perm:billing.manage']);
+    $r->post('/billing/invoices/{id}/cancel', [BillingController::class, 'cancel'], ['perm:billing.manage']);
+    $r->post('/billing/invoices/{id}/discounts', [BillingController::class, 'requestDiscount'], ['perm:billing.manage,billing.discount']);
+    $r->post('/billing/invoices/{id}/discounts/{d}/decide', [BillingController::class, 'decideDiscount'], ['perm:billing.discount']);
+    $r->post('/billing/invoices/{id}/payments', [BillingController::class, 'pay'], ['perm:payments.record']);
+    $r->post('/billing/invoices/{id}/paystack', [BillingController::class, 'paystackStart'], ['perm:payments.record']);
+    $r->post('/billing/paystack/{ref}/verify', [BillingController::class, 'paystackVerify'], ['perm:payments.record']);
+    $r->post('/billing/payments/{id}/reverse', [BillingController::class, 'reverse'], ['perm:billing.discount']);
+    $r->get('/billing/payments/{id}/receipt', [BillingController::class, 'receipt'], ['perm:billing.view']);
+    $r->get('/settings/payments', [SettingsController::class, 'payments'], ['perm:settings.manage']);
+    $r->post('/settings/payments', [SettingsController::class, 'savePayments'], ['perm:settings.manage']);
+
+    // Pharmacy & inventory
+    $r->get('/pharmacy', [PharmacyController::class, 'index'], ['perm:pharmacy.view']);
+    $r->get('/pharmacy/dispense/{id}', [PharmacyController::class, 'dispenseForm'], ['perm:pharmacy.dispense']);
+    $r->post('/pharmacy/dispense/{id}', [PharmacyController::class, 'dispense'], ['perm:pharmacy.dispense']);
+    $r->get('/pharmacy/stock', [PharmacyController::class, 'stock'], ['perm:pharmacy.view,inventory.manage']);
+    $r->get('/pharmacy/medicines/new', [PharmacyController::class, 'medicineForm'], ['perm:inventory.manage']);
+    $r->post('/pharmacy/medicines', [PharmacyController::class, 'saveMedicine'], ['perm:inventory.manage']);
+    $r->get('/pharmacy/medicines/{id}', [PharmacyController::class, 'medicine'], ['perm:pharmacy.view,inventory.manage']);
+    $r->post('/pharmacy/medicines/{id}', [PharmacyController::class, 'saveMedicine'], ['perm:inventory.manage']);
+    $r->post('/pharmacy/batches/{id}/{action}', [PharmacyController::class, 'batchAction'], ['perm:inventory.manage']);
+    $r->get('/pharmacy/receive', [PharmacyController::class, 'receiveForm'], ['perm:inventory.manage']);
+    $r->post('/pharmacy/receive', [PharmacyController::class, 'receive'], ['perm:inventory.manage']);
+    $r->get('/pharmacy/suppliers', [PharmacyController::class, 'suppliers'], ['perm:inventory.manage']);
+    $r->post('/pharmacy/suppliers', [PharmacyController::class, 'saveSupplier'], ['perm:inventory.manage']);
+    $r->post('/pharmacy/suppliers/{id}', [PharmacyController::class, 'saveSupplier'], ['perm:inventory.manage']);
+
+    // Reports
+    $r->get('/reports', [ReportController::class, 'index'], ['perm:reports.view']);
+    $r->get('/reports/export', [ReportController::class, 'export'], ['perm:reports.export']);
 
     // Appointments
     $r->get('/appointments', [AppointmentController::class, 'index'], ['perm:appointments.view']);

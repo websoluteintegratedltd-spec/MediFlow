@@ -109,8 +109,8 @@ displayed in the hospital's configured time zone.
 | 2 | Core framework, config, DB + migrations, installer wizard, hospital profile, auth, RBAC, audit, security headers, app shell UI | Done (v0.2.0) |
 | 3 | Dashboard charts, departments, staff accounts & schedules, patients & documents, appointments & calendar | Done (v0.3.0) |
 | 4 | Done (v0.4.0) — Consultations, clinical notes + amendments, diagnoses, prescriptions, vitals, lab, treatment plans | |
-| 5 | **Next:** Billing, invoices, Paystack (server-side verify, webhook HMAC, idempotency), pharmacy, inventory, suppliers, reports/exports | |
-| 6 | Patient portal (separate auth guard) | |
+| 5 | Done (v0.5.0) — Billing, invoices, Paystack (server-side verify, webhook HMAC, idempotency), pharmacy, inventory, suppliers, reports/exports | |
+| 6 | **Next:** Patient portal (separate auth guard) | |
 | 7 | Licensing client + Web Solute licence/update service, signed packages, migrations, rollback | |
 | 8 | Legal pages, cookie consent, DSAR workflows, MFA, backups/restore, accessibility & security testing | |
 | 9 | Fresh cPanel install, full regression, update/rollback/restore drills, performance | |
@@ -144,3 +144,24 @@ displayed in the hospital's configured time zone.
   - MediFlow ships **no reference ranges** (they are lab- and analyser-specific). The optional starter list contains test names only, and a result with no configured range gets no flag rather than a false "normal".
 - **Printing**: prescriptions and lab reports have print layouts with hospital branding. Lab reports show verified results only and say "Interim report" when tests are pending.
 - **Audit**: chart, consultation, prescription and lab-order views, plus every clinical write, are logged with IDs only (no clinical text).
+
+## 10. Phase 5 design notes (billing, payments, pharmacy, reports)
+
+- **Money** is stored as integer minor units (`*_minor` BIGINT, kobo/cents) and parsed with `to_minor()` without floating point. Display uses `money()`.
+- **Automatic charges**: starting a consultation (if a consultation service is configured), requesting a priced lab test, and dispensing a priced medicine each add a line to the patient's open *draft* invoice. Every automatic line has a unique `origin` (`consultation:ID`, `lab_result:ID`, `dispense_item:ID`) with a UNIQUE index, so nothing is billed twice even under concurrent requests. Charging **never blocks care**: failures are logged (`billing.charge_failed`) for the accounts team. Cancelling a lab request releases its charge if the bill is still a draft; otherwise `billing.refund_review_needed` is audited.
+- **Invoices**: draft → issued (lines locked) → part-paid / paid; cancel only with no payments. Taking a payment on a draft issues it. Payments can never exceed the balance. POS/transfer payments require a reference for reconciliation.
+- **Authorisation**: discounts need `billing.discount`. Others' requests wait for an authoriser, and nobody approves their own. Reversing a payment also needs `billing.discount` and a reason. Payment gateway keys can only be managed by the Super Administrator.
+- **Paystack**:
+  - Server-side `transaction/verify` is the only thing that records a payment; reference, status, amount and currency must all match.
+  - The webhook requires a valid HMAC-SHA512 `x-paystack-signature`. Only *signed* deliveries are de-duplicated, so an unsigned request cannot pre-empt a genuine one.
+  - Each reference records at most one payment (row lock + unique `payment_id`), so callback, webhook and retries can race safely.
+  - A payment confirmed after the invoice was already settled is flagged as *unapplied* for refund, never double-counted.
+  - The secret key is AES-256-GCM encrypted with the installation key; no card data is stored; metadata sent to Paystack is the invoice number only.
+  - Webhooks need a public HTTPS URL; on a local machine use "Check status".
+- **Pharmacy**:
+  - Stock lives in batches with expiry dates, and a goods-received note records each delivery. Expired stock cannot be received.
+  - Dispensing takes stock first-expiry-first-out from *usable* batches only (available and not expired), with batch rows locked.
+  - Quarantined batches can be released; recalled batches never can. Expired or recalled stock is written off through the ledger.
+  - `stock_movements` is an append-only ledger that reconciles with on-hand quantities.
+- **Reports**: each report also requires the module permission for its data (e.g. revenue needs `billing.view`). Exports need `reports.export`, are audited, are UTF-8 CSV with a BOM for Excel, and neutralise spreadsheet formula injection. PDF output is the browser's print-to-PDF from the print view (no PDF library is bundled).
+- **Infrastructure fix**: `Database::transaction()` now joins an already-open transaction instead of failing, so audit entries written inside billing transactions are no longer lost.
