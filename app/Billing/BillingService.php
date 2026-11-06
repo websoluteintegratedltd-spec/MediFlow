@@ -22,7 +22,7 @@ use RuntimeException;
 final class BillingService
 {
     public const CATEGORIES = ['consultation' => 'Consultation', 'laboratory' => 'Laboratory', 'pharmacy' => 'Pharmacy', 'procedure' => 'Procedure', 'admission' => 'Admission', 'other' => 'Other'];
-    public const METHODS = ['cash' => 'Cash', 'pos' => 'POS / card terminal', 'transfer' => 'Bank transfer', 'paystack' => 'Paystack (online)', 'other' => 'Other'];
+    public const METHODS = ['cash' => 'Cash', 'pos' => 'POS / card terminal', 'transfer' => 'Bank transfer', 'paystack' => 'Paystack (online)', 'insurance' => 'Insurance / HMO', 'other' => 'Other'];
     public const STATUS = ['draft' => 'Draft', 'issued' => 'Unpaid', 'partially_paid' => 'Part-paid', 'paid' => 'Paid', 'cancelled' => 'Cancelled'];
 
     public function __construct(private ?BillingRepository $repo = null)
@@ -258,13 +258,19 @@ final class BillingService
     /** Record a payment received at the counter (cash/POS/transfer). Paystack payments use recordVerifiedPaystack(). */
     public function recordPayment(array $invoice, int $amountMinor, string $method, string $reference, string $notes): int
     {
-        if (!isset(self::METHODS[$method]) || $method === 'paystack') {
+        if (!isset(self::METHODS[$method]) || in_array($method, ['paystack', 'insurance'], true)) {
             throw new RuntimeException('Choose a valid payment method. Online payments are recorded automatically after Paystack verification.');
         }
         if (in_array($method, ['pos', 'transfer'], true) && trim($reference) === '') {
             throw new RuntimeException('Enter the POS or transfer reference so the payment can be reconciled.');
         }
         return $this->insertPayment((int) $invoice['id'], $amountMinor, $method, $reference, $notes, (int) Auth::id());
+    }
+
+    /** Money received from an insurer/HMO against a claim (InsuranceService records the claim side). */
+    public function recordInsurancePayment(int $invoiceId, int $amountMinor, string $claimRef, string $reference): int
+    {
+        return $this->insertPayment($invoiceId, $amountMinor, 'insurance', $claimRef . ($reference !== '' ? ' / ' . $reference : ''), 'Insurance claim ' . $claimRef, (int) Auth::id());
     }
 
     /** Called only after the server has verified the transaction with Paystack. */
@@ -314,11 +320,15 @@ final class BillingService
                 $inv = $this->repo->invoice($invoiceId, true);
             }
             $balance = (int) $inv['total_minor'] - (int) $inv['paid_minor'];
+            if ($method !== 'insurance') {
+                // The part claimed from an insurer is not the patient's to pay.
+                $balance -= $this->repo->pendingClaims($invoiceId);
+            }
             if ($amountMinor <= 0) {
                 throw new RuntimeException('Enter an amount greater than zero.');
             }
             if ($amountMinor > $balance) {
-                throw new RuntimeException('The amount is more than the outstanding balance of ' . money($balance) . '.');
+                throw new RuntimeException('The amount is more than the outstanding balance of ' . money(max(0, $balance)) . ($method !== 'insurance' && $this->repo->pendingClaims($invoiceId) ? ' (the rest is claimed from the insurer)' : '') . '.');
             }
             $id = $db->insert('payments', [
                 'receipt_no' => 'RCT-' . str_pad((string) Sequence::next('receipt', $db), 6, '0', STR_PAD_LEFT),

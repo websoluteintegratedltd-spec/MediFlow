@@ -39,6 +39,12 @@ try {
         $log(BackupManager::configured() ? 'No backup due.' : 'Backups not configured (set a passphrase in Backups).');
     }
 
+    // Bill the bed nights that have passed for current inpatients (idempotent: each night is charged once).
+    $nights = (new \MediFlow\Inpatient\InpatientService())->chargeAllOpen();
+    if ($nights) {
+        $log("Inpatient nights checked: $nights");
+    }
+
     $lastHk = (string) setting('system.housekeeping_last_run', '');
     if ($lastHk === '' || strtotime($lastHk . ' UTC') < time() - 86400) {
         $done = Retention::housekeeping();

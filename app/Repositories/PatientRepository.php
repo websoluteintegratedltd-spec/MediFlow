@@ -34,7 +34,9 @@ final class PatientRepository
             }
             $where[] = '(' . implode(' OR ', $parts) . ')';
         }
-        if ($status !== '') {
+        if ($status === 'online_unverified') {
+            $where[] = "p.self_registered = 1 AND p.identity_verified_at IS NULL AND p.status = 'active'";
+        } elseif ($status !== '') {
             $where[] = 'p.status = ?';
             $params[] = $status;
         } else {

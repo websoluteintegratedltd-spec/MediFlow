@@ -72,7 +72,7 @@ final class PaystackService
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('Paystack needs a valid email address for the payer.');
         }
-        $balance = (int) $invoice['total_minor'] - (int) $invoice['paid_minor'];
+        $balance = (int) $invoice['total_minor'] - (int) $invoice['paid_minor'] - $this->repo->pendingClaims((int) $invoice['id']);
         if ($amountMinor <= 0 || $amountMinor > $balance) {
             throw new RuntimeException('The amount must be between ' . money(1) . ' and the balance of ' . money($balance) . '.');
         }

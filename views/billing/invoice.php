@@ -135,7 +135,7 @@ $newReceipt = ctype_digit((string) ($_GET['receipt'] ?? '')) ? (int) $_GET['rece
           <?= csrf_field() ?>
           <div class="form-grid">
             <?php View::partial('field', ['name' => 'amount', 'label' => 'Amount', 'value' => minor_to_input($balance), 'required' => true, 'attrs' => 'inputmode="decimal"']); ?>
-            <?php View::partial('select', ['name' => 'method', 'label' => 'Method', 'options' => array_diff_key(BS::METHODS, ['paystack' => 1]), 'value' => 'cash', 'required' => true]); ?>
+            <?php View::partial('select', ['name' => 'method', 'label' => 'Method', 'options' => array_diff_key(BS::METHODS, ['paystack' => 1, 'insurance' => 1]), 'value' => 'cash', 'required' => true]); ?>
             <?php View::partial('field', ['name' => 'reference', 'label' => 'POS / transfer reference', 'hint' => 'Required for POS and transfers', 'attrs' => 'maxlength="100"']); ?>
             <?php View::partial('field', ['name' => 'notes', 'label' => 'Notes', 'attrs' => 'maxlength="255"']); ?>
           </div>
@@ -215,4 +215,26 @@ $newReceipt = ctype_digit((string) ($_GET['receipt'] ?? '')) ? (int) $_GET['rece
       </section>
     <?php endif; ?>
   </div>
+<?php endif; ?>
+
+<?php if ($claims || ($coverage && can('insurance.manage') && in_array($inv['status'], ['issued', 'partially_paid'], true))): ?>
+  <section class="card" style="margin-top:1rem" id="insurance" aria-labelledby="h-ins">
+    <h2 id="h-ins"><?= icon('umbrella') ?> Insurance</h2>
+    <?php if ($pendingClaims > 0): ?><p>Awaiting <?= e(money($pendingClaims)) ?> from insurers. The patient's share is <strong><?= e(money(max(0, (int) $inv['total_minor'] - (int) $inv['paid_minor'] - $pendingClaims))) ?></strong>.</p><?php endif; ?>
+    <?php if ($claims): ?>
+      <ul class="list"><?php foreach ($claims as $c): ?>
+        <li><span><a class="mono" href="<?= e(url('/insurance/claims/' . (int) $c['id'])) ?>"><?= e($c['ref']) ?></a> · <?= e($c['payer_name']) ?></span>
+          <span class="small"><?= e(money($c['amount_minor'])) ?> · paid <?= e(money($c['paid_minor'])) ?> · <?= e(\MediFlow\Billing\InsuranceService::CLAIM_STATUS[$c['status']]) ?></span></li>
+      <?php endforeach; ?></ul>
+    <?php endif; ?>
+    <?php if ($coverage && can('insurance.manage') && in_array($inv['status'], ['issued', 'partially_paid'], true) && ($sugg = \MediFlow\Billing\InsuranceService::suggestion($inv, $coverage)) > 0): ?>
+      <form method="post" action="<?= e(url('/billing/invoices/' . $id . '/claim')) ?>" class="filters" style="margin-top:.75rem">
+        <?= csrf_field() ?>
+        <p class="small" style="flex-basis:100%;margin:0">Covered by <strong><?= e($coverage['payer_name']) ?></strong> (member <?= e($coverage['member_no']) ?>, <?= (int) $coverage['coverage_percent'] ?>%).</p>
+        <div class="field"><label for="f-claim-amt">Claim amount</label><input class="input" id="f-claim-amt" name="amount" inputmode="decimal" required value="<?= e(minor_to_input($sugg)) ?>"></div>
+        <div class="field"><label for="f-claim-auth">Authorisation code</label><input class="input" id="f-claim-auth" name="authorization_code" maxlength="60"></div>
+        <div><button class="btn btn-primary" type="submit">Claim from insurer</button></div>
+      </form>
+    <?php endif; ?>
+  </section>
 <?php endif; ?>

@@ -474,3 +474,14 @@ a.portal-brand { color: inherit; text-decoration: none; }
 .choice-body { min-width: 0; flex: 1; }
 .choice-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* ---------- Ward board ---------- */
+.bed-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+.bed { display: flex; flex-direction: column; gap: .3rem; padding: .65rem .75rem; border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius-sm); background: var(--surface-2); min-width: 0; }
+.bed a { font-weight: 600; overflow-wrap: anywhere; }
+.bed-top { display: flex; justify-content: space-between; align-items: center; gap: .4rem; }
+.bed-available { border-left-color: var(--ok); }
+.bed-occupied { border-left-color: var(--info); }
+.bed-cleaning { border-left-color: var(--warn); }
+.bed-out_of_service { border-left-color: var(--muted); opacity: .8; }
+.bed-actions { margin: 0; }

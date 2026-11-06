@@ -22,12 +22,21 @@ $id = (int) $p['id'];
     <?php if ($p['status'] === 'active' && can('appointments.manage')): ?>
       <a class="btn btn-primary" href="<?= e(url('/appointments/new', ['patient' => $id])) ?>"><?= icon('calendar') ?> Book appointment</a>
     <?php endif; ?>
+    <?php if ($p['status'] === 'active' && can('inpatient.admit') && empty($admission)): ?>
+      <a class="btn btn-ghost" href="<?= e(url('/patients/' . $id . '/admit')) ?>"><?= icon('bed') ?> Admit</a>
+    <?php endif; ?>
+    <?php if (can('documents.issue')): ?>
+      <a class="btn btn-ghost" href="<?= e(url('/patients/' . $id . '/letters/new')) ?>"><?= icon('file') ?> Letters &amp; certificates</a>
+    <?php endif; ?>
     <?php if ($p['status'] !== 'archived' && can('patients.edit')): ?>
       <a class="btn btn-ghost" href="<?= e(url('/patients/' . $id . '/edit')) ?>"><?= icon('edit') ?> Edit</a>
     <?php endif; ?>
   </div>
 </div>
 
+<?php if (!empty($admission)): ?>
+  <div class="alert alert-info" role="status"><?= icon('bed') ?><div><strong>Currently admitted</strong> — <?= e($admission['ward_name']) ?><?= $admission['bed_label'] ? ', bed ' . e($admission['bed_label']) : '' ?> since <?= e(fmt_datetime($admission['admitted_at'])) ?>. <a href="<?= e(url('/inpatients/' . (int) $admission['id'])) ?>">Open admission <?= e($admission['ref']) ?></a></div></div>
+<?php endif; ?>
 <?php if (\MediFlow\Portal\PatientLink::pending($p)): ?>
   <section class="card" style="margin-bottom:1rem;border:1px solid var(--warn)" id="identity" aria-labelledby="h-identity">
     <h2 id="h-identity" style="margin-top:0"><?= icon('alert') ?> Online registration — identity not yet confirmed</h2>
@@ -203,6 +212,45 @@ $id = (int) $p['id'];
       </div>
       <p class="small muted">Confirm the patient's identity before issuing a code. The code is shown once, on a printable slip.</p>
     <?php endif; ?>
+  </section>
+<?php endif; ?>
+
+<?php if ($coverages !== null): ?>
+  <section class="card" style="margin-top:1rem" id="insurance" aria-labelledby="h-insc">
+    <h2 id="h-insc"><?= icon('umbrella') ?> Insurance / HMO cover</h2>
+    <?php if (!$coverages): ?><p class="muted">No insurance recorded — the patient pays directly.</p><?php else: ?>
+      <ul class="list"><?php foreach ($coverages as $c): ?>
+        <li><span><strong><?= e($c['payer_name']) ?></strong> · <span class="mono"><?= e($c['member_no']) ?></span><?= $c['plan_name'] ? ' · ' . e($c['plan_name']) : '' ?> · <?= (int) $c['coverage_percent'] ?>%</span>
+          <span class="small"><?= e(($c['valid_from'] ?: '…') . ' to ' . ($c['valid_to'] ?: '…')) ?> · <?= $c['status'] === 'active' ? '<span class="badge badge-ok">Active</span>' : '<span class="badge badge-muted">Ended</span>' ?>
+          <?php if ($c['status'] === 'active' && can('insurance.manage')): ?><form method="post" action="<?= e(url('/coverage/' . (int) $c['id'] . '/end')) ?>" style="display:inline" data-confirm="End this cover?"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">End</button></form><?php endif; ?></span></li>
+      <?php endforeach; ?></ul>
+    <?php endif; ?>
+    <?php if (can('insurance.manage') && ($payersList = \MediFlow\Billing\InsuranceService::payers(true))): ?>
+      <details class="add-panel"><summary><?= icon('plus') ?> Add cover</summary>
+        <form method="post" action="<?= e(url('/patients/' . $id . '/coverage')) ?>">
+          <?= csrf_field() ?>
+          <div class="form-grid">
+            <div class="field"><label for="f-cov-payer">Insurer</label><select class="input" id="f-cov-payer" name="payer_id" required><?php foreach ($payersList as $y): ?><option value="<?= (int) $y['id'] ?>"><?= e($y['name']) ?> (<?= (int) $y['default_coverage_percent'] ?>%)</option><?php endforeach; ?></select></div>
+            <div class="field"><label for="f-cov-no">Membership / enrolee number</label><input class="input mono" id="f-cov-no" name="member_no" maxlength="60" required></div>
+            <div class="field"><label for="f-cov-plan">Plan</label><input class="input" id="f-cov-plan" name="plan_name" maxlength="120"></div>
+            <div class="field"><label for="f-cov-pct">Coverage % (blank = insurer default)</label><input class="input" id="f-cov-pct" name="coverage_percent" type="number" min="1" max="100"></div>
+            <div class="field"><label for="f-cov-from">Valid from</label><input class="input" id="f-cov-from" name="valid_from" type="date"></div>
+            <div class="field"><label for="f-cov-to">Valid until</label><input class="input" id="f-cov-to" name="valid_to" type="date"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">Add cover</button></div>
+        </form>
+      </details>
+    <?php elseif (can('insurance.manage')): ?><p class="small muted">Add insurers under <a href="<?= e(url('/insurance')) ?>">Insurance and HMOs</a> first.</p><?php endif; ?>
+  </section>
+<?php endif; ?>
+
+<?php if (!empty($admissions)): ?>
+  <section class="card" style="margin-top:1rem" aria-labelledby="h-adm">
+    <h2 id="h-adm"><?= icon('bed') ?> Admissions</h2>
+    <ul class="list"><?php foreach ($admissions as $ad): ?>
+      <li><span><a class="mono" href="<?= e(url('/inpatients/' . (int) $ad['id'])) ?>"><?= e($ad['ref']) ?></a> · <?= e($ad['ward_name']) ?> · <?= e($ad['reason']) ?></span>
+        <span class="small"><?= e(fmt_datetime($ad['admitted_at'], false)) ?><?= $ad['discharged_at'] ? ' → ' . e(fmt_datetime($ad['discharged_at'], false)) : '' ?> · <?= e($ad['status']) ?></span></li>
+    <?php endforeach; ?></ul>
   </section>
 <?php endif; ?>
 

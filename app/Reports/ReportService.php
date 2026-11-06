@@ -52,7 +52,7 @@ final class ReportService
 
     private function revenue(string $fromUtc, string $toUtc, string $from, string $to): array
     {
-        $methods = ['cash', 'pos', 'transfer', 'paystack', 'other'];
+        $methods = array_keys(\MediFlow\Billing\BillingService::METHODS); // one source of truth for the columns
         $days = $this->days($from, $to);
         $grid = array_fill_keys($days, array_fill_keys($methods, 0));
         foreach ($this->db->all("SELECT received_at, method, amount_minor FROM payments WHERE status = 'successful' AND received_at >= ? AND received_at < ?", [$fromUtc, $toUtc]) as $p) {
@@ -69,7 +69,7 @@ final class ReportService
                 $tot[$k] += $v;
             }
         }
-        return ['columns' => ['Date', 'Cash', 'POS', 'Transfer', 'Paystack', 'Other', 'Total'], 'rows' => $rows, 'money' => [1, 2, 3, 4, 5, 6],
+        return ['columns' => ['Date', ...array_values(\MediFlow\Billing\BillingService::METHODS), 'Total'], 'rows' => $rows, 'money' => range(1, count($methods) + 1),
             'totals' => ['Total', ...array_values($tot), array_sum($tot)]];
     }
 

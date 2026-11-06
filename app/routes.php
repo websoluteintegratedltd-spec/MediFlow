@@ -21,6 +21,9 @@ use MediFlow\Controllers\LicenceController;
 use MediFlow\Controllers\UpdateController;
 use MediFlow\Controllers\PrescriptionController;
 use MediFlow\Controllers\DepartmentController;
+use MediFlow\Controllers\DocumentController;
+use MediFlow\Controllers\InpatientController;
+use MediFlow\Controllers\InsuranceController;
 use MediFlow\Controllers\PatientController;
 use MediFlow\Controllers\StaffController;
 use MediFlow\Controllers\SystemController;
@@ -78,6 +81,8 @@ $router->group(['portal'], function ($r) {
     $r->get('/portal/profile', [PortalController::class, 'profile']);
     $r->post('/portal/password', [PortalController::class, 'changePassword']);
     $r->post('/portal/email', [PortalController::class, 'changeEmail']);
+    $r->get('/portal/documents', [DocumentController::class, 'portalIndex']);
+    $r->get('/portal/documents/{id}', [DocumentController::class, 'portalShow']);
     $r->get('/portal/requests', [PortalController::class, 'requests']);
     $r->post('/portal/consents', [PrivacyController::class, 'portalConsents']);
     $r->post('/portal/export', [PrivacyController::class, 'portalExport']);
@@ -216,6 +221,40 @@ $router->group(['auth'], function ($r) {
     $r->post('/privacy/retention/run', [PrivacyController::class, 'runHousekeeping'], ['perm:privacy.manage']);
     $r->post('/patients/{id}/consents', [PrivacyController::class, 'recordConsent'], ['perm:patients.edit']);
     $r->post('/patients/{id}/export', [PrivacyController::class, 'export'], ['perm:privacy.manage']);
+
+    // Inpatient care
+    $r->get('/inpatients', [InpatientController::class, 'board'], ['perm:inpatient.view']);
+    $r->get('/inpatients/discharged', [InpatientController::class, 'discharged'], ['perm:inpatient.view']);
+    $r->get('/inpatients/wards', [InpatientController::class, 'wards'], ['perm:wards.manage']);
+    $r->post('/inpatients/wards', [InpatientController::class, 'saveWard'], ['perm:wards.manage']);
+    $r->post('/inpatients/wards/{id}', [InpatientController::class, 'saveWard'], ['perm:wards.manage']);
+    $r->post('/inpatients/wards/{id}/beds', [InpatientController::class, 'addBeds'], ['perm:wards.manage']);
+    $r->post('/inpatients/beds/{id}/status', [InpatientController::class, 'bedStatus'], ['perm:inpatient.manage']);
+    $r->get('/inpatients/{id}', [InpatientController::class, 'show'], ['perm:inpatient.view']);
+    $r->post('/inpatients/{id}/move', [InpatientController::class, 'move'], ['perm:inpatient.manage']);
+    $r->post('/inpatients/{id}/discharge', [InpatientController::class, 'discharge'], ['perm:inpatient.admit']);
+    $r->post('/inpatients/{id}/cancel', [InpatientController::class, 'cancel'], ['perm:inpatient.admit']);
+    $r->get('/patients/{id}/admit', [InpatientController::class, 'admitForm'], ['perm:inpatient.admit']);
+    $r->post('/patients/{id}/admit', [InpatientController::class, 'admit'], ['perm:inpatient.admit']);
+
+    // Letters, certificates, reports
+    $r->get('/patients/{id}/letters/new', [DocumentController::class, 'create'], ['perm:documents.issue']);
+    $r->post('/patients/{id}/letters', [DocumentController::class, 'store'], ['perm:documents.issue']);
+    $r->get('/letters/{id}', [DocumentController::class, 'show'], ['perm:clinical.view,documents.issue,inpatient.view']);
+    $r->post('/letters/{id}/revoke', [DocumentController::class, 'revoke'], ['perm:documents.issue']);
+
+    // Insurance / HMO
+    $r->get('/insurance', [InsuranceController::class, 'index'], ['perm:insurance.manage']);
+    $r->get('/insurance/claims.csv', [InsuranceController::class, 'export'], ['perm:insurance.manage']);
+    $r->post('/insurance/payers', [InsuranceController::class, 'savePayer'], ['perm:insurance.manage']);
+    $r->post('/insurance/payers/{id}', [InsuranceController::class, 'savePayer'], ['perm:insurance.manage']);
+    $r->get('/insurance/claims/{id}', [InsuranceController::class, 'claim'], ['perm:insurance.manage']);
+    $r->post('/insurance/claims/{id}/decide', [InsuranceController::class, 'decide'], ['perm:insurance.manage']);
+    $r->post('/insurance/claims/{id}/pay', [InsuranceController::class, 'pay'], ['perm:insurance.manage']);
+    $r->post('/insurance/claims/{id}/cancel', [InsuranceController::class, 'cancel'], ['perm:insurance.manage']);
+    $r->post('/billing/invoices/{id}/claim', [InsuranceController::class, 'createClaim'], ['perm:insurance.manage']);
+    $r->post('/patients/{id}/coverage', [InsuranceController::class, 'addCoverage'], ['perm:insurance.manage']);
+    $r->post('/coverage/{id}/end', [InsuranceController::class, 'endCoverage'], ['perm:insurance.manage']);
 
     // Billing & payments
     $r->get('/billing', [BillingController::class, 'index'], ['perm:billing.view']);

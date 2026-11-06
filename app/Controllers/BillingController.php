@@ -44,6 +44,9 @@ final class BillingController extends Controller
             'services' => $repo->services(true),
             'online' => (new PaystackService(null, $repo))->pendingForInvoice((int) $inv['id']),
             'paystackOn' => PaystackService::enabled(),
+            'claims' => \MediFlow\Billing\InsuranceService::claimsForInvoice((int) $inv['id']),
+            'coverage' => \MediFlow\Billing\InsuranceService::activeCoverage((int) $inv['patient_id']),
+            'pendingClaims' => $repo->pendingClaims((int) $inv['id']),
         ], $request->query('print') === '1' ? 'layouts/print' : 'layouts/app');
     }
 
@@ -161,7 +164,7 @@ final class BillingController extends Controller
     {
         $repo = new BillingRepository();
         $inv = $repo->invoice((int) $id) ?? Response::abort(404);
-        $amount = to_minor((string) $request->input('amount', '')) ?? ((int) $inv['total_minor'] - (int) $inv['paid_minor']);
+        $amount = to_minor((string) $request->input('amount', '')) ?? ((int) $inv['total_minor'] - (int) $inv['paid_minor'] - $repo->pendingClaims((int) $inv['id']));
         try {
             $url = (new PaystackService(null, $repo))->initialize($inv, (string) $request->input('email', ''), $amount);
         } catch (\RuntimeException $e) {

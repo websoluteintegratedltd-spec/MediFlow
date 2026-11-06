@@ -41,7 +41,9 @@ $params = [
     '/billing/payments/{id}' => $first('SELECT MIN(id) FROM payments'), '/pharmacy/medicines/{id}' => $first('SELECT MIN(id) FROM medicines'),
     '/pharmacy/dispense/{id}' => $first('SELECT MIN(id) FROM prescriptions'), '/privacy/requests/{id}' => $first('SELECT MIN(id) FROM data_requests'),
     '/privacy/breaches/{id}' => $first('SELECT MIN(id) FROM breach_incidents'), '/roles/{id}' => $first("SELECT MIN(id) FROM roles WHERE slug <> 'super_admin'"),
-    '/departments/{id}' => $first('SELECT MIN(id) FROM departments'), '/system/updates/{id}' => $first('SELECT MIN(id) FROM update_runs'),
+    '/departments/{id}' => $first('SELECT MIN(id) FROM departments'),
+    '/inpatients/{id}' => $first('SELECT MIN(id) FROM admissions'), '/letters/{id}' => $first('SELECT MIN(id) FROM clinical_documents'),
+    '/insurance/claims/{id}' => $first('SELECT MIN(id) FROM claims'), '/system/updates/{id}' => $first('SELECT MIN(id) FROM update_runs'),
     '/patients/{id}/documents/{doc}' => '', '{slug}' => 'privacy', '{kind}' => '',
 ];
 $resolve = static function (string $path) use ($params): ?string {
