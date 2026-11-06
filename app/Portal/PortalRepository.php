@@ -12,8 +12,8 @@ use MediFlow\Core\Database;
  */
 final class PortalRepository
 {
-    private const ACCOUNT = "SELECT a.*, p.patient_no, p.first_name, p.middle_name, p.last_name, p.sex, p.date_of_birth, p.phone, p.email,
-            p.address, p.city, p.state, p.status AS patient_status
+    private const ACCOUNT = "SELECT a.*, p.patient_no, p.first_name, p.middle_name, p.last_name, p.sex, p.date_of_birth, p.phone, p.email AS patient_email,
+            p.address, p.city, p.state, p.status AS patient_status, p.self_registered, p.identity_verified_at
         FROM patient_accounts a JOIN patients p ON p.id = a.patient_id";
 
     public function __construct(private ?Database $db = null)
@@ -31,6 +31,11 @@ final class PortalRepository
     public function accountByPatientNo(string $patientNo): ?array
     {
         return $this->db->one(self::ACCOUNT . ' WHERE p.patient_no = ?', [$patientNo]);
+    }
+
+    public function accountByEmail(string $email): ?array
+    {
+        return $email === '' ? null : $this->db->one(self::ACCOUNT . ' WHERE a.email = ?', [mb_strtolower($email)]);
     }
 
     public function accountByPatientId(int $patientId): ?array

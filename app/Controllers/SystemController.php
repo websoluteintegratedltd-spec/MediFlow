@@ -41,7 +41,7 @@ final class SystemController extends Controller
         } catch (\Throwable $e) {
             error_log('[MediFlow update] ' . $e->getMessage());
             AuditLogger::log('system.migration_failed', null, 'system', ['error' => mb_substr($e->getMessage(), 0, 200)]);
-            Session::flash('error', 'The database update failed: ' . $e->getMessage() . ' Restore your backup if the application does not work, and contact Web Solute support.');
+            Session::flash('error', 'The database update failed: ' . $e->getMessage() . ' If the application does not work, restore your latest backup (docs/BACKUP_RESTORE.md). The error details are in storage/logs.');
             Response::redirect('/system/update');
         }
         AuditLogger::log('system.migrated', null, 'system', ['versions' => $done, 'app_version' => Config::get('app.version')]);

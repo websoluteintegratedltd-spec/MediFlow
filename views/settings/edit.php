@@ -32,6 +32,8 @@
     <?= csrf_field() ?>
     <div class="check" style="margin-bottom:.6rem"><input type="checkbox" id="f-portal" name="portal_enabled" value="1" <?= setting('portal.enabled', '1') === '1' ? 'checked' : '' ?>>
       <label for="f-portal"><strong>Patient portal enabled</strong><br><span class="small muted">When off, all portal pages return "not found" and patients cannot sign in. Their accounts are kept.</span></label></div>
+    <div class="check" style="margin-bottom:.6rem"><input type="checkbox" id="f-portal-signup" name="portal_signup" value="1" <?= setting('portal.self_signup', '1') === '1' ? 'checked' : '' ?>>
+      <label for="f-portal-signup"><strong>Patients can create an account online</strong><br><span class="small muted">New sign-ups get a new, empty record; staff confirm their identity at the first visit. When off, accounts are created only from the front desk (activation code).</span></label></div>
     <div class="check" style="margin-bottom:.6rem"><input type="checkbox" id="f-portal-rx" name="portal_prescriptions" value="1" <?= setting('portal.show_prescriptions', '1') === '1' ? 'checked' : '' ?>>
       <label for="f-portal-rx"><strong>Show prescriptions in the portal</strong><br><span class="small muted">Patients see their medicines and whether they have been collected.</span></label></div>
     <div class="check" style="margin-bottom:.6rem"><input type="checkbox" id="f-lab-iv" name="lab_independent" value="1" <?= (string) setting('lab.independent_verification', '1') === '1' ? 'checked' : '' ?>>

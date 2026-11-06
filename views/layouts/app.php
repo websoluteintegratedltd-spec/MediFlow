@@ -29,6 +29,7 @@ $nav = [
         ['/departments', 'Departments', 'building', 'departments.manage'],
         ['/lab/tests', 'Lab test catalogue', 'flask', 'lab.catalogue'],
         ['/settings', 'Hospital settings', 'settings', 'settings.manage'],
+        ['/settings/email', 'Email', 'mail', 'settings.manage'],
         ['/pharmacy/stock', 'Medicines & stock', 'pill', 'inventory.manage'],
         ['/settings/payments', 'Payment settings', 'key', 'super_admin'],
         ['/system/licence', 'Licence', 'shield', 'updates.manage'],

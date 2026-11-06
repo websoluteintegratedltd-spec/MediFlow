@@ -47,11 +47,19 @@ $router->post('/unsubscribe/{id}/{sig}', [PrivacyController::class, 'unsubscribe
 
 // ---------- Patient portal (separate auth guard; patient id always from the portal session) ----------
 $router->get('/portal', [PortalController::class, 'entry']);
+$router->get('/portal/verify/{token}', [PortalController::class, 'verify']);
 $router->group(['portal_guest'], function ($r) {
     $r->get('/portal/login', [PortalController::class, 'showLogin']);
     $r->post('/portal/login', [PortalController::class, 'login']);
     $r->get('/portal/activate', [PortalController::class, 'showActivate']);
     $r->post('/portal/activate', [PortalController::class, 'activate']);
+    $r->get('/portal/signup', [PortalController::class, 'showSignup']);
+    $r->post('/portal/signup', [PortalController::class, 'signup']);
+    $r->post('/portal/verify/resend', [PortalController::class, 'resendVerification']);
+    $r->get('/portal/forgot', [PortalController::class, 'showForgot']);
+    $r->post('/portal/forgot', [PortalController::class, 'forgot']);
+    $r->get('/portal/reset/{token}', [PortalController::class, 'showReset']);
+    $r->post('/portal/reset/{token}', [PortalController::class, 'reset']);
 });
 $router->group(['portal'], function ($r) {
     $r->post('/portal/logout', [PortalController::class, 'logout']);
@@ -69,6 +77,7 @@ $router->group(['portal'], function ($r) {
     $r->get('/portal/notifications', [PortalController::class, 'notifications']);
     $r->get('/portal/profile', [PortalController::class, 'profile']);
     $r->post('/portal/password', [PortalController::class, 'changePassword']);
+    $r->post('/portal/email', [PortalController::class, 'changeEmail']);
     $r->get('/portal/requests', [PortalController::class, 'requests']);
     $r->post('/portal/consents', [PrivacyController::class, 'portalConsents']);
     $r->post('/portal/export', [PrivacyController::class, 'portalExport']);
@@ -78,6 +87,10 @@ $router->group(['portal'], function ($r) {
 $router->group(['guest'], function ($r) {
     $r->get('/login', [AuthController::class, 'showLogin']);
     $r->post('/login', [AuthController::class, 'login']);
+    $r->get('/password/forgot', [AuthController::class, 'showForgot']);
+    $r->post('/password/forgot', [AuthController::class, 'forgot']);
+    $r->get('/password/reset/{token}', [AuthController::class, 'showReset']);
+    $r->post('/password/reset/{token}', [AuthController::class, 'reset']);
     $r->get('/login/mfa', [AuthController::class, 'showMfa']);
     $r->post('/login/mfa', [AuthController::class, 'verifyMfa']);
 });
@@ -175,6 +188,8 @@ $router->group(['auth'], function ($r) {
 
     // Portal administration (staff side)
     $r->post('/patients/{id}/portal/invite', [PortalAdminController::class, 'invite'], ['perm:patients.edit']);
+    $r->post('/patients/{id}/identity/confirm', [PortalAdminController::class, 'confirmIdentity'], ['perm:patients.edit']);
+    $r->post('/patients/{id}/identity/link', [PortalAdminController::class, 'linkExisting'], ['perm:patients.edit']);
     $r->get('/patients/{id}/portal/slip', [PortalAdminController::class, 'slip'], ['perm:patients.edit']);
     $r->post('/patients/{id}/portal/disable', [PortalAdminController::class, 'disable'], ['perm:patients.edit']);
     $r->get('/appointments/requests', [PortalAdminController::class, 'appointmentRequests'], ['perm:appointments.manage']);
@@ -279,6 +294,9 @@ $router->group(['auth'], function ($r) {
     $r->post('/settings', [SettingsController::class, 'update'], ['perm:settings.manage']);
     $r->post('/settings/logo/remove', [SettingsController::class, 'removeLogo'], ['perm:settings.manage']);
     $r->post('/settings/operations', [SettingsController::class, 'saveOperations'], ['perm:settings.manage']);
+    $r->get('/settings/email', [SettingsController::class, 'email'], ['perm:settings.manage']);
+    $r->post('/settings/email', [SettingsController::class, 'saveEmail'], ['perm:settings.manage']);
+    $r->post('/settings/email/test', [SettingsController::class, 'testEmail'], ['perm:settings.manage']);
 
     $r->get('/roles', [RolesController::class, 'index'], ['perm:roles.manage,staff.manage']);
     $r->post('/roles/mfa', [RolesController::class, 'saveMfa'], ['perm:roles.manage']);

@@ -28,6 +28,29 @@ $id = (int) $p['id'];
   </div>
 </div>
 
+<?php if (\MediFlow\Portal\PatientLink::pending($p)): ?>
+  <section class="card" style="margin-bottom:1rem;border:1px solid var(--warn)" id="identity" aria-labelledby="h-identity">
+    <h2 id="h-identity" style="margin-top:0"><?= icon('alert') ?> Online registration — identity not yet confirmed</h2>
+    <p>This person created their own account on <?= e(fmt_datetime($p['created_at'])) ?>. Check photo ID in person before relying on these details.</p>
+    <?php if (can('patients.edit')): ?>
+      <div class="grid grid-2">
+        <form method="post" action="<?= e(url('/patients/' . $id . '/identity/confirm')) ?>">
+          <?= csrf_field() ?>
+          <h3 style="font-size:.95rem">New patient</h3>
+          <div class="field"><label for="f-ev1">Photo ID checked</label><input class="input" id="f-ev1" name="evidence" maxlength="80" required placeholder="e.g. National ID card"></div>
+          <button class="btn btn-primary" type="submit">Confirm identity</button>
+        </form>
+        <form method="post" action="<?= e(url('/patients/' . $id . '/identity/link')) ?>" data-confirm="Move this online account to the existing record and archive this duplicate?">
+          <?= csrf_field() ?>
+          <h3 style="font-size:.95rem">Already a patient here</h3>
+          <div class="field"><label for="f-exno">Their existing patient number</label><input class="input mono" id="f-exno" name="existing_no" maxlength="30" required placeholder="e.g. MF-000123"></div>
+          <div class="field"><label for="f-ev2">Photo ID checked</label><input class="input" id="f-ev2" name="evidence" maxlength="80" required placeholder="e.g. Driver's licence"></div>
+          <button class="btn btn-ghost" type="submit">Link to existing record</button>
+        </form>
+      </div>
+    <?php endif; ?>
+  </section>
+<?php endif; ?>
 <?php if ($p['status'] === 'archived'): ?>
   <div class="alert alert-warning"><?= icon('archive') ?><div>Archived <?= e(fmt_datetime($p['archived_at'])) ?> by <?= e($p['archived_by_name'] ?? 'unknown') ?>. Reason: <?= e($p['archive_reason']) ?>. The record is retained and hidden from normal searches.</div></div>
 <?php endif; ?>

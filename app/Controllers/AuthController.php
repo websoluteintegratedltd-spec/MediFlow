@@ -15,9 +15,51 @@ use MediFlow\Core\Session;
 
 final class AuthController extends Controller
 {
+    /** Entry hub: patients sign in or create an account; staff (including administrators) sign in. */
     public function home(Request $request): void
     {
-        Response::redirect(Auth::check() ? '/dashboard' : '/login');
+        if (Auth::check()) {
+            Response::redirect('/dashboard');
+        }
+        if (\MediFlow\Portal\PortalAuth::enabled() && \MediFlow\Portal\PortalAuth::patient()) {
+            Response::redirect('/portal/home');
+        }
+        $this->view('auth/welcome', [
+            'pageTitle' => 'Welcome',
+            'portal' => \MediFlow\Portal\PortalAuth::enabled(),
+            'signup' => \MediFlow\Portal\PatientAccounts::signupEnabled(),
+        ], 'layouts/auth');
+    }
+
+    // ---------- forgotten password (staff) ----------
+
+    public function showForgot(Request $request): void
+    {
+        $this->view('auth/forgot', ['pageTitle' => 'Forgotten password', 'available' => \MediFlow\Auth\PasswordReset::available()], 'layouts/auth');
+    }
+
+    public function forgot(Request $request): void
+    {
+        (new \MediFlow\Auth\PasswordReset())->request((string) $request->input('email', ''));
+        Session::flash('success', 'If that email belongs to an active staff account, a reset link is on its way. It works for 60 minutes.');
+        Response::redirect('/login');
+    }
+
+    public function showReset(Request $request, string $token): void
+    {
+        $user = (new \MediFlow\Auth\PasswordReset())->userForToken($token);
+        $this->view('auth/reset', ['pageTitle' => 'Choose a new password', 'valid' => (bool) $user, 'token' => $token], 'layouts/auth');
+    }
+
+    public function reset(Request $request, string $token): void
+    {
+        try {
+            (new \MediFlow\Auth\PasswordReset())->reset($token, $request->raw('password'), $request->raw('password_confirmation'));
+        } catch (\RuntimeException $e) {
+            $this->failBack(['password' => $e->getMessage()], [], $e->getMessage());
+        }
+        Session::flash('success', 'Password changed. Sign in with your new password.');
+        Response::redirect('/login');
     }
 
     public function showLogin(Request $request): void

@@ -17,6 +17,34 @@ use MediFlow\Services\AuditLogger;
 /** Staff-side management of patient portal access, appointment requests and information requests. */
 final class PortalAdminController extends Controller
 {
+    // ---------- online (self) registrations ----------
+
+    public function confirmIdentity(Request $request, string $id): void
+    {
+        $patient = (new PatientRepository())->find((int) $id) ?? Response::abort(404);
+        try {
+            (new \MediFlow\Portal\PatientLink())->confirmIdentity($patient, (string) $request->input('evidence', ''));
+        } catch (\RuntimeException $e) {
+            Session::flash('error', $e->getMessage());
+            Response::redirect('/patients/' . (int) $patient['id'] . '#identity');
+        }
+        Session::flash('success', 'Identity confirmed. This is now a normal patient record.');
+        Response::redirect('/patients/' . (int) $patient['id']);
+    }
+
+    public function linkExisting(Request $request, string $id): void
+    {
+        $patient = (new PatientRepository())->find((int) $id) ?? Response::abort(404);
+        try {
+            $target = (new \MediFlow\Portal\PatientLink())->linkToExisting($patient, (string) $request->input('existing_no', ''), (string) $request->input('evidence', ''));
+        } catch (\RuntimeException $e) {
+            Session::flash('error', $e->getMessage());
+            Response::redirect('/patients/' . (int) $patient['id'] . '#identity');
+        }
+        Session::flash('success', 'Portal account linked to ' . $target['patient_no'] . '. The duplicate online record was archived.');
+        Response::redirect('/patients/' . (int) $target['id']);
+    }
+
     // ---------- portal access ----------
 
     public function invite(Request $request, string $id): void

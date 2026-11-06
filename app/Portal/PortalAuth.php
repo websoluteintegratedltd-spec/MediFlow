@@ -20,7 +20,7 @@ use MediFlow\Services\AuditLogger;
  */
 final class PortalAuth
 {
-    public const GENERIC_ERROR = 'The patient number or password is incorrect, or portal access is not active.';
+    public const GENERIC_ERROR = 'The email / patient number or password is incorrect, or portal access is not active.';
 
     private static ?array $patient = null;
     private static bool $resolved = false;
@@ -30,10 +30,15 @@ final class PortalAuth
         return setting('portal.enabled', '1') === '1';
     }
 
-    /** @return array{ok:bool, error?:string} */
-    public static function attempt(string $patientNo, string $password): array
+    /**
+     * Sign in with the patient number OR the account's email address.
+     * @return array{ok:bool, error?:string, unverified?:bool}
+     */
+    public static function attempt(string $identifier, string $password): array
     {
-        $patientNo = strtoupper(trim($patientNo));
+        $identifier = trim($identifier);
+        $byEmail = str_contains($identifier, '@');
+        $patientNo = $byEmail ? mb_strtolower($identifier) : strtoupper($identifier);
         $ip = Request::ip();
         $limiter = new RateLimiter();
         $acctKey = 'portal:acct:' . hash('sha256', $patientNo . '|' . $ip);
@@ -43,10 +48,14 @@ final class PortalAuth
             return ['ok' => false, 'error' => 'Too many attempts. Please wait ' . (int) ceil($wait / 60) . ' minute(s) and try again.'];
         }
 
-        $acct = (new PortalRepository())->accountByPatientNo($patientNo);
+        $repo = new PortalRepository();
+        $acct = $byEmail ? $repo->accountByEmail($patientNo) : $repo->accountByPatientNo($patientNo);
         $hash = $acct['password_hash'] ?? Security::hashPassword(bin2hex(random_bytes(8)));
         $valid = $hash !== null && password_verify($password, $hash);
 
+        if ($acct && $valid && $acct['status'] === 'unverified') {
+            return ['ok' => false, 'unverified' => true, 'error' => 'Please confirm your email address first — use the link we sent you. You can ask for a new link below.'];
+        }
         if (!$acct || !$valid || $acct['status'] !== 'active' || $acct['patient_status'] !== 'active') {
             $cfg = (array) Config::get('security');
             $limiter->hit($acctKey, (int) $cfg['login_max_attempts_account'], (int) $cfg['login_window_seconds'], (int) $cfg['login_lockout_seconds']);
