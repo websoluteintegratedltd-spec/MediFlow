@@ -12,6 +12,7 @@ $statusBadge = ['active' => 'badge-ok', 'deceased' => 'badge-muted', 'archived' 
     <div class="field"><label for="ps">Status</label>
       <select class="input" id="ps" name="status"><option value="">Active &amp; deceased</option>
         <?php foreach (PatientService::STATUS as $v => $l): ?><option value="<?= e($v) ?>" <?= $status === $v ? 'selected' : '' ?>><?= e($l) ?> only</option><?php endforeach; ?>
+        <option value="online_unverified" <?= $status === 'online_unverified' ? 'selected' : '' ?>>Online sign-ups awaiting ID check</option>
       </select></div>
     <div><button class="btn btn-primary" type="submit"><?= icon('search') ?> Search</button></div>
   </form>

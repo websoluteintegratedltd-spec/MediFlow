@@ -82,15 +82,16 @@ After that, every `/install` URL returns 404.
      If `php` is not found, use the full path your host gives (e.g. `/usr/local/bin/php` or `/opt/cpanel/ea-php82/root/usr/bin/php`);
    - click **Back up now**, then **Run restore test** with the passphrase;
    - see `BACKUP_RESTORE.md`.
-4. **Security** (Roles & permissions):
+4. **Email** (Hospital settings → **Email**): choose **Server mail** or **SMTP**, then send a test message. This enables patient sign-up confirmation, self-service password resets and appointment emails. MediFlow works without it, but resets then go through the front desk.
+5. **Security** (Roles & permissions):
    - require two-factor sign-in at least for administrators;
    - create staff accounts with the least access they need.
-5. **Hospital setup:**
-   - departments, staff schedules, billable services (link the consultation fee), the lab test catalogue, and medicines and stock;
+6. **Hospital setup:**
+   - departments, staff schedules, billable services (link the consultation fee), the lab test catalogue, medicines and stock, wards and beds, and insurers;
    - Paystack keys (optional, Super Administrator only).
-6. **Data protection:** work through `PRIVACY_CONFIG.md` and publish the legal pages after your DPO or lawyer has reviewed them.
-7. **Licence:** enter the licence from Web Solute (Licence page). Clinical work never depends on it; it only enables software updates.
-8. **Server hardening:** ask your host for `expose_php = Off` and `ServerTokens Prod`. Optionally move `storage/` outside `public_html` and set `'paths' => ['storage' => '/home/CPANELUSER/mediflow-storage']` in `config/env.php`.
+7. **Data protection:** work through `PRIVACY_CONFIG.md` and publish the legal pages after your DPO or lawyer has reviewed them.
+8. **Licence:** enter the licence from Web Solute (Licence page). Clinical work never depends on it; it only enables software updates.
+9. **Server hardening:** ask your host for `expose_php = Off` and `ServerTokens Prod`. Optionally move `storage/` outside `public_html` and set `'paths' => ['storage' => '/home/CPANELUSER/mediflow-storage']` in `config/env.php`.
 
 ## 6. Updating
 

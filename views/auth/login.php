@@ -6,7 +6,7 @@
   <?php endif; ?>
   <div>
     <strong><?= e(hospital_name()) ?></strong>
-    <div class="muted small">Staff sign in</div>
+    <div class="muted small">Staff sign in — doctors, nurses, administrators</div>
   </div>
 </div>
 <div class="card">
@@ -25,5 +25,6 @@
       </button>
     </div>
   </form>
-  <p class="small muted" style="margin-top:1rem">Forgotten your password? Ask your hospital administrator to reset it.</p>
+  <p class="small" style="margin-top:1rem"><a href="<?= e(url('/password/forgot')) ?>">Forgotten your password?</a></p>
+  <?php if (\MediFlow\Portal\PortalAuth::enabled()): ?><p class="small muted">Not staff? <a href="<?= e(url('/portal/login')) ?>">Patient sign in</a> · <a href="<?= e(url('/')) ?>">All sign-in options</a></p><?php endif; ?>
 </div>

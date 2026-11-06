@@ -20,7 +20,7 @@ final class PatientController extends Controller
     public function index(Request $request): void
     {
         $q = mb_substr((string) $request->query('q', ''), 0, 80);
-        $status = array_key_exists((string) $request->query('status'), PatientService::STATUS) ? (string) $request->query('status') : '';
+        $status = array_key_exists((string) $request->query('status'), PatientService::STATUS) || $request->query('status') === 'online_unverified' ? (string) $request->query('status') : '';
         $page = max(1, (int) $request->query('page', 1));
         $result = (new PatientRepository())->search($q, $status, $page);
         if ($q !== '') {
@@ -72,6 +72,9 @@ final class PatientController extends Controller
             'invoices'     => can('billing.view') ? (new \MediFlow\Billing\BillingRepository())->forPatient((int) $patient['id']) : null,
             'portal'       => can('patients.edit') ? (new \MediFlow\Portal\PortalRepository())->accountByPatientId((int) $patient['id']) : false,
             'dataRequests' => can('privacy.manage') ? (new \MediFlow\Portal\PortalRepository())->dataRequests((int) $patient['id']) : null,
+            'admission'    => can('inpatient.view') ? (new \MediFlow\Inpatient\InpatientRepository())->openAdmissionFor((int) $patient['id']) : null,
+            'admissions'   => can('inpatient.view') ? (new \MediFlow\Inpatient\InpatientRepository())->admissionsFor((int) $patient['id']) : [],
+            'coverages'    => can('insurance.manage') || can('billing.view') ? \MediFlow\Billing\InsuranceService::coverages((int) $patient['id']) : null,
             'consents'     => can('patients.edit') ? \MediFlow\Privacy\Consents::current((int) $patient['id']) : null,
             'consentLog'   => can('patients.edit') ? \MediFlow\Privacy\Consents::history((int) $patient['id']) : [],
             'maxUpload'    => (new DocumentService())->maxBytes(),

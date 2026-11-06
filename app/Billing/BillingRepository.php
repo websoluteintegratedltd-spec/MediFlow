@@ -122,6 +122,12 @@ final class BillingRepository
     }
 
     /** Recompute stored totals and status from lines, approved discounts and successful payments. */
+    /** Money still expected from insurers on open claims for this invoice. */
+    public function pendingClaims(int $invoiceId): int
+    {
+        return (int) $this->db->value("SELECT COALESCE(SUM(amount_minor - paid_minor), 0) FROM claims WHERE invoice_id = ? AND status IN ('submitted','approved','partially_paid')", [$invoiceId]);
+    }
+
     public function recalc(int $invoiceId): array
     {
         $inv = $this->db->one('SELECT status FROM invoices WHERE id = ?', [$invoiceId]);

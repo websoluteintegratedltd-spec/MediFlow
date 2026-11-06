@@ -133,3 +133,16 @@ The run's log names the two backup files. With file-manager or SSH access:
   - `mediflow-X.Y.Z.tar.gz` plus its signed manifest (from `tools/build-release.php`) is the **update** package, installed through Software updates.
   - Never extract an install package over an existing installation.
 - Versions may now carry a pre-release suffix (`1.0.0-rc.1`). Only installations already running 0.9.0 or later accept such packages. Ship releases to older installations as plain `X.Y.Z`.
+
+## Upgrading to 0.10.0
+
+- Migration `0009` adds:
+  - patient self sign-up and email sign-in, password-reset fields, and the email log;
+  - wards, beds, admissions and bed moves;
+  - insurers, patient cover and claims, plus the "insurance" payment method;
+  - clinical documents;
+  - six permissions, granted to the default roles.
+
+  Custom roles get none of the new permissions; grant them under **Roles & permissions**.
+- Tested: 0.9.0 → 0.10.0 on a database with data, rollback to 0.9.0 including the database, and the re-update. Data was unchanged throughout.
+- After updating, set up **Email** and, if needed, **Wards and beds** and **Insurance / HMO** (see `ADMIN_MANUAL.md`).

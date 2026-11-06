@@ -3,7 +3,7 @@ use MediFlow\Core\Request;
 $path = Request::current()->path;
 $nav = [
     '/portal/home' => ['Home', 'dashboard'], '/portal/appointments' => ['Appointments', 'calendar'], '/portal/results' => ['Results', 'flask'],
-    '/portal/prescriptions' => ['Medicines', 'pill'], '/portal/bills' => ['Bills', 'billing'], '/portal/profile' => ['My details', 'user'],
+    '/portal/prescriptions' => ['Medicines', 'pill'], '/portal/bills' => ['Bills', 'billing'], '/portal/documents' => ['Documents', 'file'], '/portal/profile' => ['My details', 'user'],
 ];
 if (setting('portal.show_prescriptions', '1') !== '1') {
     unset($nav['/portal/prescriptions']);

@@ -12,8 +12,8 @@ use MediFlow\Core\Database;
  */
 final class PortalRepository
 {
-    private const ACCOUNT = "SELECT a.*, p.patient_no, p.first_name, p.middle_name, p.last_name, p.sex, p.date_of_birth, p.phone, p.email,
-            p.address, p.city, p.state, p.status AS patient_status
+    private const ACCOUNT = "SELECT a.*, p.patient_no, p.first_name, p.middle_name, p.last_name, p.sex, p.date_of_birth, p.phone, p.email AS patient_email,
+            p.address, p.city, p.state, p.status AS patient_status, p.self_registered, p.identity_verified_at
         FROM patient_accounts a JOIN patients p ON p.id = a.patient_id";
 
     public function __construct(private ?Database $db = null)
@@ -31,6 +31,11 @@ final class PortalRepository
     public function accountByPatientNo(string $patientNo): ?array
     {
         return $this->db->one(self::ACCOUNT . ' WHERE p.patient_no = ?', [$patientNo]);
+    }
+
+    public function accountByEmail(string $email): ?array
+    {
+        return $email === '' ? null : $this->db->one(self::ACCOUNT . ' WHERE a.email = ?', [mb_strtolower($email)]);
     }
 
     public function accountByPatientId(int $patientId): ?array
@@ -146,8 +151,9 @@ final class PortalRepository
     public function invoices(int $pid): array
     {
         return $this->db->all(
-            "SELECT id, invoice_no, status, total_minor, paid_minor, (total_minor - paid_minor) AS balance_minor, issued_at
-             FROM invoices WHERE patient_id = ? AND status IN ('issued','partially_paid','paid') ORDER BY issued_at DESC LIMIT 50",
+            "SELECT i.id, i.invoice_no, i.status, i.total_minor, i.paid_minor, COALESCE((SELECT SUM(c.amount_minor - c.paid_minor) FROM claims c WHERE c.invoice_id = i.id AND c.status IN ('submitted','approved','partially_paid')), 0) AS insurer_minor,
+                    (i.total_minor - i.paid_minor - COALESCE((SELECT SUM(c.amount_minor - c.paid_minor) FROM claims c WHERE c.invoice_id = i.id AND c.status IN ('submitted','approved','partially_paid')), 0)) AS balance_minor, i.issued_at
+             FROM invoices i WHERE i.patient_id = ? AND i.status IN ('issued','partially_paid','paid') ORDER BY i.issued_at DESC LIMIT 50",
             [$pid]
         );
     }
@@ -155,7 +161,7 @@ final class PortalRepository
     public function invoice(int $pid, int $id): ?array
     {
         $inv = $this->db->one(
-            "SELECT i.*, (i.total_minor - i.paid_minor) AS balance_minor FROM invoices i
+            "SELECT i.*, COALESCE((SELECT SUM(c.amount_minor - c.paid_minor) FROM claims c WHERE c.invoice_id = i.id AND c.status IN ('submitted','approved','partially_paid')), 0) AS insurer_minor, (i.total_minor - i.paid_minor - COALESCE((SELECT SUM(c.amount_minor - c.paid_minor) FROM claims c WHERE c.invoice_id = i.id AND c.status IN ('submitted','approved','partially_paid')), 0)) AS balance_minor FROM invoices i
              WHERE i.id = ? AND i.patient_id = ? AND i.status IN ('issued','partially_paid','paid')",
             [$id, $pid]
         );
@@ -168,7 +174,7 @@ final class PortalRepository
 
     public function balance(int $pid): int
     {
-        return (int) $this->db->value("SELECT COALESCE(SUM(total_minor - paid_minor), 0) FROM invoices WHERE patient_id = ? AND status IN ('issued','partially_paid')", [$pid]);
+        return (int) $this->db->value("SELECT COALESCE(SUM(i.total_minor - i.paid_minor - COALESCE((SELECT SUM(c.amount_minor - c.paid_minor) FROM claims c WHERE c.invoice_id = i.id AND c.status IN ('submitted','approved','partially_paid')), 0)), 0) FROM invoices i WHERE i.patient_id = ? AND i.status IN ('issued','partially_paid')", [$pid]);
     }
 
     // ---- notifications ----

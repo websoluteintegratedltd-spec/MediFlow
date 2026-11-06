@@ -19,7 +19,11 @@ $labStatus = ['requested' => 'badge-info', 'collected' => 'badge-info', 'in_prog
       · <?= $signed ? '<span class="badge badge-ok">' . icon('check') . ' Signed ' . e(fmt_datetime($c['completed_at'])) . '</span>' : '<span class="badge badge-warn">Draft</span>' ?>
       <?= $c['amendment_count'] ? '<span class="badge badge-info">Amended ×' . (int) $c['amendment_count'] . '</span>' : '' ?></p>
   </div>
-  <?php if ($canAmend): ?><a class="btn btn-ghost" href="<?= e(url('/consultations/' . $cid . '/amend')) ?>"><?= icon('edit') ?> Amend</a><?php endif; ?>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <?php if ($active && can('inpatient.admit')): ?><a class="btn btn-ghost" href="<?= e(url('/patients/' . $pid . '/admit', ['consultation' => $cid])) ?>"><?= icon('bed') ?> Admit</a><?php endif; ?>
+    <?php if (can('documents.issue')): ?><a class="btn btn-ghost" href="<?= e(url('/patients/' . $pid . '/letters/new')) ?>"><?= icon('file') ?> Letter / certificate</a><?php endif; ?>
+    <?php if ($canAmend): ?><a class="btn btn-ghost" href="<?= e(url('/consultations/' . $cid . '/amend')) ?>"><?= icon('edit') ?> Amend</a><?php endif; ?>
+  </div>
 </div>
 
 <?php View::partial('patient_strip', ['p' => $c]); ?>

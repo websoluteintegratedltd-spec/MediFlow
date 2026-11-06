@@ -54,6 +54,15 @@ final class DashboardController extends Controller
             $data['doctorsToday'] = (new ScheduleRepository($db))->doctorsWorking((int) local_now()->format('N'));
         }
 
+        if (can('inpatient.view')) {
+            $data['inpatient'] = (new \MediFlow\Inpatient\InpatientRepository($db))->counts();
+        }
+        if (can('patients.edit')) {
+            $data['onlineUnverified'] = (int) $db->value("SELECT COUNT(*) FROM patients WHERE self_registered = 1 AND identity_verified_at IS NULL AND status = 'active'");
+        }
+        if (can('insurance.manage')) {
+            $data['insuranceOwed'] = (int) $db->value("SELECT COALESCE(SUM(amount_minor - paid_minor), 0) FROM claims WHERE status IN ('submitted','approved','partially_paid')");
+        }
         if (can('lab.view')) {
             $data['lab'] = (new \MediFlow\Clinical\LabRepository($db))->counts();
         }

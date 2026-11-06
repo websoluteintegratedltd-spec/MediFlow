@@ -21,6 +21,8 @@ When MediFlow shows an error page with a **reference code**, find that code in `
 | "Your form expired" | The session timed out (30 minutes idle) or the browser blocks cookies. Reload the page and try again. |
 | "Too many sign-in attempts" | A temporary lockout after repeated failures. It clears after 15 minutes; it is never permanent. |
 | Signed out unexpectedly | Someone used "Sign out other devices" or changed the password, an administrator deactivated the account, or the 12-hour maximum session ended. |
+| Forgot password | With email configured, use **Forgotten your password?** on the sign-in page. Otherwise an administrator resets it. |
+| The only Super Administrator is locked out | On the server: `php bin/reset-password.php their@email` (add `--disable-2fa` if the phone is lost). It prints a one-time password. |
 | Lost two-factor phone | Use a recovery code. Without one, an administrator with staff management rights resets two-factor sign-in on the staff profile, after confirming identity. |
 | A Super Administrator is locked out of everything | Another Super Administrator can reset the password. If there is none, contact Web Solute support. Never edit the database by hand. |
 
@@ -54,3 +56,19 @@ When MediFlow shows an error page with a **reference code**, find that code in `
 | "Signature invalid" / "manifest is malformed" | The package or manifest was not issued by Web Solute, or was altered. Download it again. |
 | An update failed | MediFlow rolled back automatically and is running the previous version. Read the update log on the Software updates page and contact Web Solute support. If the log reports a rollback error, follow `UPDATES.md` §7. |
 | Site stuck in maintenance | Only possible if the server was killed mid-update. Follow `UPDATES.md` §7 (manual recovery). |
+
+## Patients, email, inpatients and insurance
+
+| Symptom | Cause and fix |
+|---|---|
+| "Online registration is not available" | Online sign-up is off: **Hospital settings → Operational settings**. |
+| A patient can't sign in after signing up | They haven't opened the confirmation email yet. The sign-in page offers **Send a new confirmation link**. Check **Email → Recent messages** for delivery errors. |
+| "Forgotten password" says online reset isn't available | Email is not set up. Set it up under **Email**, or issue a new activation code from the patient's page. |
+| Test email fails with "PHP mail() returned false" | The server doesn't send mail for PHP. Use **SMTP** with a mailbox from cPanel → Email Accounts (host `mail.yourdomain`, port 587, STARTTLS). |
+| Emails land in spam | Use an address on your own domain as the sender, and ask your host to set up SPF and DKIM for it. |
+| A patient appears twice after signing up online | Expected until the front desk checks ID: open the online record and **Link to existing record**. |
+| "This patient is already admitted" | Open the existing admission from the patient page; discharge or move them there. |
+| A bed can't be chosen | Only **Available** beds can take a patient. On the ward board, mark cleaned beds **available**. |
+| Bed nights not appearing on the bill | They are billed each night by the scheduler (cron), at bed moves and at discharge. Check that the cron job runs (Backups page → "Scheduler last ran") and that the ward has a nightly rate. |
+| "Claim from insurer" is missing on an invoice | The invoice must be issued, the patient must have **active** cover today (patient page → Insurance), and some balance must be unclaimed. |
+| Patient can't pay the full invoice | The part claimed from the insurer isn't theirs to pay. If the insurer rejects the claim, record the rejection and the amount returns to the patient. |

@@ -26,6 +26,58 @@ final class SettingsController extends Controller
         ]);
     }
 
+    // ---------- email ----------
+
+    public function email(Request $request): void
+    {
+        $this->view('settings/email', [
+            'pageTitle' => 'Email settings',
+            'hasPassword' => (bool) setting('mail.smtp_password_enc'),
+            'log' => \MediFlow\Core\Database::instance()->all('SELECT * FROM mail_log ORDER BY id DESC LIMIT 25'),
+        ]);
+    }
+
+    public function saveEmail(Request $request): void
+    {
+        $d = $this->validate($request->only(['transport', 'from_address', 'from_name', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username']), [
+            'transport' => 'required|in:off,mail,smtp,log', 'from_address' => 'email|max:190', 'from_name' => 'max:120',
+            'smtp_host' => 'max:190', 'smtp_port' => 'integer', 'smtp_encryption' => 'required|in:tls,ssl,none', 'smtp_username' => 'max:190',
+        ], ['from_address' => 'Sender address', 'smtp_host' => 'SMTP host', 'smtp_port' => 'SMTP port']);
+        if ($d['transport'] !== 'off' && $d['from_address'] === '' && !filter_var((string) setting('hospital.email'), FILTER_VALIDATE_EMAIL)) {
+            $this->failBack(['from_address' => 'Enter the address emails are sent from.'], $d);
+        }
+        if ($d['transport'] === 'smtp' && ($d['smtp_host'] === '' || (int) $d['smtp_port'] < 1)) {
+            $this->failBack(['smtp_host' => 'SMTP needs a host and port.'], $d);
+        }
+        if (preg_match('/[\r\n]/', $d['from_name'] . $d['from_address'])) {
+            $this->failBack(['from_name' => 'Line breaks are not allowed.'], $d);
+        }
+        $values = [
+            'mail.transport' => $d['transport'], 'mail.from_address' => $d['from_address'] ?: null, 'mail.from_name' => $d['from_name'] ?: null,
+            'mail.smtp_host' => $d['smtp_host'] ?: null, 'mail.smtp_port' => $d['smtp_port'] ?: '587', 'mail.smtp_encryption' => $d['smtp_encryption'],
+            'mail.smtp_username' => $d['smtp_username'] ?: null, 'mail.appointment_emails' => $request->input('appointment_emails') === '1' ? '1' : '0',
+        ];
+        $pw = $request->raw('smtp_password');
+        if ($pw !== '') {
+            $values['mail.smtp_password_enc'] = \MediFlow\Services\Crypto::encrypt($pw);
+        } elseif ($request->input('clear_password') === '1') {
+            $values['mail.smtp_password_enc'] = null;
+        }
+        $changed = SettingsService::setMany($values, Auth::id());
+        AuditLogger::log('settings.updated', null, 'settings', ['keys' => $changed]);
+        Session::flash('success', 'Email settings saved. Send a test message to check them.');
+        Response::redirect('/settings/email');
+    }
+
+    public function testEmail(Request $request): void
+    {
+        $to = (string) ($request->input('to', '') ?: Auth::user()['email']);
+        $ok = \MediFlow\Services\Mailer::send($to, 'test', 'MediFlow test email', "This is a test message from MediFlow at " . hospital_name() . ".\n\nIf you received it, email is working.");
+        $last = \MediFlow\Core\Database::instance()->one('SELECT status, error FROM mail_log ORDER BY id DESC LIMIT 1');
+        Session::flash($ok ? 'success' : 'error', $ok ? "Test email handed to the mail server for $to. Check the inbox (and spam folder)." : 'Not sent: ' . ($last['error'] ?? 'unknown error'));
+        Response::redirect('/settings/email');
+    }
+
     /** Module switches that previously existed only as database settings. */
     public function saveOperations(Request $request): void
     {
@@ -35,6 +87,7 @@ final class SettingsController extends Controller
         }
         $changed = SettingsService::setMany([
             'portal.enabled' => $request->input('portal_enabled') === '1' ? '1' : '0',
+            'portal.self_signup' => $request->input('portal_signup') === '1' ? '1' : '0',
             'portal.show_prescriptions' => $request->input('portal_prescriptions') === '1' ? '1' : '0',
             'lab.independent_verification' => $request->input('lab_independent') === '1' ? '1' : '0',
             'pharmacy.expiry_warning_days' => (string) $days,

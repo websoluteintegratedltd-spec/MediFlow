@@ -41,6 +41,15 @@ $statusColours = [
   <?php if (isset($draftConsultations)): ?>
     <a class="card stat" href="<?= e(url('/consultations', ['status' => 'draft'])) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon violet"><?= icon('stethoscope') ?></span><div><div class="stat-value"><?= (int) $draftConsultations ?></div><div class="stat-label">My unsigned consultations</div></div></a>
   <?php endif; ?>
+  <?php if (isset($inpatient)): ?>
+    <a class="card stat" href="<?= e(url('/inpatients')) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon teal"><?= icon('bed') ?></span><div><div class="stat-value"><?= (int) ($inpatient['inpatients'] ?? 0) ?></div><div class="stat-label">Inpatients · <?= (int) ($inpatient['available'] ?? 0) ?> of <?= (int) ($inpatient['beds'] ?? 0) ?> beds free</div></div></a>
+  <?php endif; ?>
+  <?php if (!empty($onlineUnverified)): ?>
+    <a class="card stat" href="<?= e(url('/patients', ['status' => 'online_unverified'])) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon rose"><?= icon('user') ?></span><div><div class="stat-value"><?= (int) $onlineUnverified ?></div><div class="stat-label">Online sign-ups to ID-check</div></div></a>
+  <?php endif; ?>
+  <?php if (!empty($insuranceOwed)): ?>
+    <a class="card stat" href="<?= e(url('/insurance')) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon violet"><?= icon('umbrella') ?></span><div><div class="stat-value"><?= e(money($insuranceOwed)) ?></div><div class="stat-label">Owed by insurers</div></div></a>
+  <?php endif; ?>
   <?php if (isset($lab)): ?>
     <a class="card stat" href="<?= e(url('/lab')) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon teal"><?= icon('flask') ?></span><div><div class="stat-value"><?= (int) $lab['pending'] ?></div><div class="stat-label">Open lab requests<?= $lab['urgent'] ? ' · ' . (int) $lab['urgent'] . ' urgent' : '' ?></div></div></a>
     <a class="card stat" href="<?= e(url('/lab', ['status' => 'awaiting_verification'])) ?>" style="color:inherit;text-decoration:none"><span class="stat-icon rose"><?= icon('check') ?></span><div><div class="stat-value"><?= (int) $lab['awaiting'] ?></div><div class="stat-label">Results awaiting verification</div></div></a>
