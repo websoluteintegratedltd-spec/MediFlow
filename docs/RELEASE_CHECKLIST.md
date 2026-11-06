@@ -1,6 +1,32 @@
 # Release checklist and definition of done
 
-Status of **MediFlow 0.9.0 (release candidate)** against the master specification's definition of done, with the evidence for each item. Items marked **Pending** need real infrastructure or credentials that were not available during development. **1.0.0** should be tagged only when they are done.
+Status of **MediFlow 0.10.0 (release candidate)** against the master specification's definition of done, with the evidence for each item. Items marked **Pending** need real infrastructure or credentials that were not available during development. **1.0.0** should be tagged only when they are done.
+
+## 0.10.0 results (6 Nov 2026)
+
+New in 0.10.0: sign-in hub, patient self sign-up and email sign-in, email (server mail / SMTP), patient and staff password reset, emergency CLI admin reset, inpatients, insurance/HMO claims, letters and certificates.
+
+| Suite | Fresh 0.10.0 install (`localhost/MediFlow`) | 0.9.0 install with data, upgraded to 0.10.0 (`hospital-a`) |
+|---|---|---|
+| End-to-end patient journey | 44 / 44 | 44 / 44 (before upgrade) |
+| Accounts: hub, sign-up, email confirmation, resets, identity linking, CLI reset, SMTP | 38 / 38 | 38 / 38 |
+| Inpatients, documents, insurance | 43 / 43 | 43 / 43 |
+| Permission matrix (9 roles × 72 pages + anonymous) | 741 / 741 | 741 / 741 |
+| Security sweep (CSRF on all POST routes, headers, paths, throttling, webhook) | 328 / 328 | 328 / 328 |
+| Paystack verification | 15 / 15 | — |
+| Link crawl (no broken pages, dead links or PHP errors) | 265 / 265 | 254 / 254 |
+| Backup → restore | 11 / 11 | — |
+| Update 0.9.0 → 0.10.0 → rollback (code + database) → update | — | 15 / 15 |
+| Accessibility checks (new and changed pages) | all pass | — |
+| Application PHP error log during runs | clean (after the fix below) | clean |
+
+Defects found and fixed in this round:
+- **Revenue report columns.** Adding the "insurance" payment method misaligned the revenue report's columns: payments landed in an unnamed extra column. The test runner's error-log check caught it. Columns now come from the single list of payment methods.
+- **Two `<h1>` headings** on the sign-in pages (decorative hero). The hero heading is now a styled paragraph.
+- **Hidden Host-header risk.** The existing `absoluteUrl()` helper falls back to the request's Host header when `app.url` is empty. Email links (password reset, confirmation) use only the configured `app.url`.
+- **Unstyled ward board** (beds listed as bullets) — styled, with status shown as text and colour.
+
+Pending for email specifically: delivery was verified with the "log" transport and a local SMTP server, not with a real mail provider. Send a test from **Email** on the live server.
 
 ## Test environment used
 

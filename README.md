@@ -23,7 +23,8 @@ configuration, users, documents, audit log and backups. There is no shared patie
 | 6 Patient portal: activation codes, appointments & requests, released results, medicines, bills & online payment, information requests | Done (v0.6.0) |
 | 7 Signed licences (offline-verified), licensing & update server, signed update packages, verified backups, automatic and manual rollback | Done (v0.7.0) |
 | 8 Legal pages, cookie consent, consent ledger, data exports, record of processing, breach register, retention, optional/required two-factor sign-in, encrypted backups + restore, security & accessibility testing | Done (v0.8.0) |
-| 9 Install package, acceptance test suite (journey, permissions, security, payments, backup, update/rollback, performance), full documentation | **Release candidate (v0.9.0)**: 1.0.0 after the live checks in `docs/RELEASE_CHECKLIST.md` |
+| 9 Install package, acceptance test suite (journey, permissions, security, payments, backup, update/rollback, performance), full documentation | Done (v0.9.0) |
+| 10 Sign-in hub, patient self sign-up and email sign-in, email (server mail / SMTP), password resets, emergency admin reset, inpatients (wards, beds, admissions, discharge, nightly billing), insurance/HMO claims, letters and certificates | **Release candidate (v0.10.0)**: 1.0.0 after the live checks in `docs/RELEASE_CHECKLIST.md` |
 
 ## Documentation
 
@@ -62,8 +63,11 @@ public/            web entry point (index.php) and static assets — the only we
 app/Core           framework: App, Config, Database, Migrator, Router, Request/Response, View, Session, Csrf, Security, Validator
 app/Auth           Auth (sessions, permissions), Mfa + Totp (two-factor), RateLimiter (DB-backed), PasswordPolicy
 app/Privacy        legal pages, cookie consent, consent ledger, patient export, retention
+app/Portal         patient portal: auth, self sign-up (PatientAccounts), identity linking (PatientLink), notifications
+app/Inpatient      wards, beds, admissions, transfers, discharge, nightly bed billing
+app/Billing        invoices, payments, Paystack, insurance/HMO claims (InsuranceService)
 app/Backup         encrypted backup format (BackupCipher) and BackupManager
-bin/               CLI only: cron.php (scheduled backups + housekeeping), restore.php
+bin/               CLI only: cron.php (backups, housekeeping, bed-night billing), restore.php, reset-password.php (emergency)
 tools/             Web Solute only: keygen, build-release (update packages), build-dist (install packages), generate-reference-docs
 tests/             acceptance tests run against installed test copies (never shipped)
 app/Middleware     route guards: auth, guest, perm:<permission>

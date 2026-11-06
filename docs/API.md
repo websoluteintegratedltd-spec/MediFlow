@@ -11,6 +11,11 @@ MediFlow is a server-rendered application and has **no public data API**. Patien
 | `GET/POST /unsubscribe/{patientId}/{signature}` | Patient (link in messages) | `signature` = first 32 hex characters of HMAC-SHA256(`"unsubscribe|"` + id, app key) | Withdraws marketing consent. GET shows a confirmation page; POST (with CSRF) records the withdrawal. |
 | `GET /legal/{slug}`, `GET /cookie-settings`, `POST /consent` | Anyone | None (CSRF on POST) | Published legal pages and the cookie choice. |
 
+| `GET/POST /portal/signup` | Prospective patient | CSRF, IP rate limit, honeypot | Self-registration: creates a new record and portal account (see SECURITY.md). |
+| `GET /portal/verify/{token}`, `POST /portal/verify/resend` | Patient (email link) | 64-hex single-use token (hash stored), 48 h | Confirms the sign-up email. |
+| `GET/POST /portal/forgot`, `GET/POST /portal/reset/{token}` | Patient | Single-use token, 60 min | Patient password reset by email. |
+| `GET/POST /password/forgot`, `GET/POST /password/reset/{token}` | Staff | Single-use token, 60 min | Staff password reset by email. |
+
 There are no other unauthenticated endpoints apart from the sign-in pages, the patient portal sign-in and activation, and `/branding/logo`.
 
 ## Licensing server (Web Solute)

@@ -52,3 +52,11 @@ MediFlow gives the hospital tools for its data-protection duties, for example un
   - With consent, it also keeps display preferences (theme, collapsed menu) in the browser's local storage.
   - The banner offers Accept all, Reject non-essential and Customise. Rejecting removes stored preferences.
   - There are no analytics or tracking cookies.
+
+## Online sign-up and email (0.10.0)
+
+- **Data collected** at online sign-up: name, sex, date of birth, mobile phone, email and password (hashed). The person confirms the details are theirs (or that they're a parent or guardian) and that they've seen the privacy policy, which is linked if published. Add patient self-registration to your record of processing.
+- **Identity:** online records are flagged until staff check photo ID; the ID type checked is recorded in the audit log.
+- **Emails** never include clinical content. Appointment, result-ready, bill and document notices are sent only to patients who agreed to **reminders**; every email says how to opt out. Account emails (confirmation, password reset) are always sent because they're needed for the account.
+- The **Email → Recent messages** log stores recipient, type, subject and outcome, never the message body.
+- **Clinical documents** (letters, certificates, discharge summaries) appear in the portal only when the clinician ticks "make available to the patient". Revoked documents disappear from the portal immediately.

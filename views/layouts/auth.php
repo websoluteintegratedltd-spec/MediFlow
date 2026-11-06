@@ -10,7 +10,7 @@
       <strong style="color:#fff;font-size:1.1rem">MediFlow</strong>
     </div>
     <div>
-      <h1>Hospital operations, organised and secure.</h1>
+      <p class="hero-title">Hospital operations, organised and secure.</p>
       <p>Patient records, appointments, clinical care, laboratory, pharmacy and billing — in one system that stays inside your hospital's own installation.</p>
       <ul class="hero-points">
         <li><?= icon('shield') ?> Role-based access to clinical information</li>

@@ -254,3 +254,25 @@ Evidence and the go-live checklist: `docs/RELEASE_CHECKLIST.md`. Test suite: `te
 - **Version strings:** release manifests may use `X.Y.Z-(alpha|beta|rc).N`; `version_compare()` orders pre-releases before the final release.
 - **Dispensing:** a prescription whose whole-number quantities have been fully supplied becomes `dispensed` even if the pharmacist forgets the "complete" tick, so it doesn't linger in the queue or show "partly collected" in the portal.
 - **Reference docs** `DATABASE.md` and `ROLES.md` are generated from a fresh install (`tools/generate-reference-docs.php`), so they cannot drift from the migrations.
+
+## 15. 0.10.0 notes (full product: sign-up, email, inpatients, insurance, documents)
+
+- **Entry hub** (`/`): patients sign in or create an account; staff, including administrators and super administrators, sign in. There is no public staff sign-up.
+- **Self sign-up** (`app/Portal/PatientAccounts.php`):
+  - it always creates a new patient record (`patients.self_registered = 1`);
+  - `PatientLink` lets staff confirm identity, or move the portal account and the patient-created rows (requests, consents, notifications, contacts, appointments) to an existing record and archive the duplicate;
+  - merging is refused if the online record has any clinical or billing rows.
+- **Account statuses:** `invited` → (activation code) → `active`; `unverified` → (email link) → `active`; `disabled`.
+- **Sign-in identifiers:** the patient number or the account email (`patient_accounts.email`, unique). The account query aliases the record's email as `patient_email`, so the two never collide.
+- **Mailer** (`app/Services/Mailer.php`, `SmtpClient.php`):
+  - transports `off | mail | smtp | log`; plain text; `mail_log` records metadata only;
+  - `Notifier` sends the email twin of portal notifications only to patients who consented to reminders.
+- **Inpatients** (`app/Inpatient`):
+  - generated columns `open_patient` / `open_bed` with unique indexes make "one open admission per patient / per bed" a database rule;
+  - nightly bed charges use origin `bed:<admission>:<local date>` through the existing idempotent charge path, from the scheduler, bed moves and discharge;
+  - discharge creates a `discharge_summary` clinical document.
+- **Insurance** (`app/Billing/InsuranceService.php`):
+  - a claim reserves part of an invoice for an insurer, and `BillingRepository::pendingClaims()` is subtracted from what counter and Paystack payments may take;
+  - insurer payments post as method `insurance`;
+  - the revenue report's columns now come from `BillingService::METHODS`, after a test caught a misaligned "insurance" column.
+- **Documents** (`app/Clinical/DocumentService.php`): immutable once issued; revoke with a reason; portal shows only shared, non-revoked documents of the signed-in patient.
