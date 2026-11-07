@@ -64,7 +64,7 @@ At the person's first visit, open their record. It shows **"Online registration 
 | Staff forgot password | With email set up, they use **Forgotten your password?** on the staff sign-in page. Otherwise: Staff profile → **Reset password**, and give the temporary password in person. |
 | The only Super Administrator is locked out | On the server (SSH or cPanel Terminal): `php bin/reset-password.php their@email` prints a one-time password; add `--disable-2fa` if their phone is lost. No outside help is needed. |
 | Lost two-factor phone | Staff profile → **Reset two-factor**, after confirming the person's identity. |
-| Patient wants portal access | They can create an account themselves, or: Patient page → **Portal → Invite**, then print the one-time activation slip (valid 72 hours). |
+| Patient wants portal access | They can create an account themselves, or: Patient page → **Patient portal** section → **Give portal access**, then print the one-time activation slip (valid 72 hours). |
 | Patient forgot portal password | With email set up, **Forgotten your password?** on the patient sign-in page. Otherwise issue a new activation code from their patient page. |
 | Admit a patient | Patient page or consultation → **Admit**, then choose a free bed. Single-sex wards need a recorded reason to place the other sex. |
 | Move or discharge | **Inpatients** → the admission. Doctors discharge with a summary, which becomes a printable discharge summary in the patient's portal. Beds go to "Being cleaned" until a nurse marks them available. |
@@ -72,7 +72,7 @@ At the person's first visit, open their record. It shows **"Online registration 
 | Bill an insurer | Open the issued invoice → **Claim from insurer**. The patient then owes only their share. Record the insurer's approval or rejection and their payment on the claim. **Insurance / HMO → Export claims (CSV)** produces a file to send to the insurer. |
 | Patient information request | **Information requests**, or log one from the patient page. Due dates follow your setting. |
 | Data-protection incident | **Data protection → Breach register**. Any staff member can report one from **My account**. |
-| Who did what | **Audit log** (filter by person, action and date). **Verify chain** proves nothing was altered or removed. |
+| Who did what | **Audit log** (filter by person, action and date). **Verify integrity** proves nothing was altered or removed. |
 | Reports | **Reports**: revenue by day (by payment method, including insurance), payments received, outstanding invoices, patient registrations, appointments by doctor, consultations by clinician, laboratory workload, medicines dispensed, inventory valuation, staff activity. CSV export needs `reports.export`. |
 
 ## 4. Good practice

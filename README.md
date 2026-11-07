@@ -32,6 +32,7 @@ configuration, users, documents, audit log and backups. There is no shared patie
 |---|---|
 | Overview of what MediFlow is | this README, `docs/ARCHITECTURE.md` |
 | Installing on cPanel, hosting requirements | `docs/INSTALLATION.md` |
+| Everyone, role by role (PDF with screenshots) | `docs/MediFlow-User-Guide.pdf` |
 | Hospital administrators | `docs/ADMIN_MANUAL.md`, `docs/ROLES.md` |
 | Data protection set-up | `docs/PRIVACY_CONFIG.md` |
 | Security | `docs/SECURITY.md`, `docs/THIRD_PARTY.md` |
