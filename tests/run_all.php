@@ -16,7 +16,7 @@ if (PHP_SAPI !== 'cli') {
 }
 $args = array_slice($argv, 1);
 $pass = array_values(array_filter($args, static fn ($a) => !str_starts_with($a, '--with-')));
-$suites = ['e2e_journey', 'accounts', 'inpatient_insurance', 'permission_matrix', 'security_sweep', 'paystack_verification', 'crawl'];
+$suites = ['migration_resume', 'e2e_journey', 'accounts', 'inpatient_insurance', 'permission_matrix', 'security_sweep', 'paystack_verification', 'crawl'];
 if (in_array('--with-backup', $args, true)) {
     $suites[] = 'backup_restore';
 }

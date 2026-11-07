@@ -146,3 +146,15 @@ The run's log names the two backup files. With file-manager or SSH access:
   Custom roles get none of the new permissions; grant them under **Roles & permissions**.
 - Tested: 0.9.0 → 0.10.0 on a database with data, rollback to 0.9.0 including the database, and the re-update. Data was unchanged throughout.
 - After updating, set up **Email** and, if needed, **Wards and beds** and **Insurance / HMO** (see `ADMIN_MANUAL.md`).
+
+## 0.10.1 — fix for MySQL 8 (cPanel)
+
+- **Symptom:** on MySQL 8 servers, installing or updating to 0.10.0 failed. Every retry then showed `Migration 0009_full_product.sql failed: … Duplicate column name 'email'`.
+- **Cause:**
+  - Migration 0009 put an `ON DELETE SET NULL` foreign key on `admissions.bed_id`, a column that a stored generated column (`open_bed`) is calculated from. MySQL 8 forbids that combination; MariaDB allows it, so local testing on MariaDB passed.
+  - MySQL commits each structure change at once, so the failed run left its first changes in place, and every retry stopped on them.
+- **Fix:**
+  - The key is now `ON DELETE RESTRICT`. Beds are never deleted, so nothing is lost. The migration replaces the key on tables left by a failed run.
+  - The migrator now finishes an interrupted migration: it skips only statements whose object already exists (MySQL errors 1050/1060/1061/1091/1826), logs them to `storage/logs`, and runs the rest.
+  - `tests/migration_resume.php` interrupts every migration halfway and checks that it completes.
+- **If an install failed this way:** replace the files with the 0.10.1 package (or at least `app/Core/Migrator.php` and `database/migrations/0009_full_product.sql`) and run the installer again with the same database. It continues where it stopped. You don't need to empty the database.

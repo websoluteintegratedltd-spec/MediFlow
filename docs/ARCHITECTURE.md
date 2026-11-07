@@ -276,3 +276,5 @@ Evidence and the go-live checklist: `docs/RELEASE_CHECKLIST.md`. Test suite: `te
   - insurer payments post as method `insurance`;
   - the revenue report's columns now come from `BillingService::METHODS`, after a test caught a misaligned "insurance" column.
 - **Documents** (`app/Clinical/DocumentService.php`): immutable once issued; revoke with a reason; portal shows only shared, non-revoked documents of the signed-in patient.
+- **Migrations are resumable (0.10.1).** DDL auto-commits, so an interrupted migration leaves its earlier statements applied. `Migrator` skips only statements that fail with "already exists" codes (1050/1060/1061/1091/1826) and logs them; any other error still stops the run. Each single CREATE/ALTER is all-or-nothing, so "already exists" means that whole statement was applied before. Write migrations so every statement is safe to repeat in this way (e.g. `CREATE TABLE IF NOT EXISTS`, `INSERT IGNORE`, drop-then-add for keys that change).
+- **MySQL 8 vs MariaDB:** a foreign key on the base column of a STORED generated column may not use `SET NULL`/`CASCADE` on MySQL 8. Test schema changes on both engines when possible.
