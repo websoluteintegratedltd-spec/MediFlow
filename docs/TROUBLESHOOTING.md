@@ -11,6 +11,7 @@ When MediFlow shows an error page with a **reference code**, find that code in `
 | A required PHP extension shows *Missing* | Enable it in cPanel → **Select PHP Version → Extensions**, or ask the host. |
 | "Not writable: /config" or "/storage" | Set folders to `755` (or `775` if the host runs PHP as a different user). Never use `777`. |
 | "Access denied" at the database step | Wrong user or password, or the user was not added to the database with **ALL PRIVILEGES**. |
+| Installation or update fails with "Migration … failed: … Duplicate column" / "already exists" | An earlier attempt stopped part-way (database structure changes can't be undone automatically). From 0.10.1 MediFlow resumes such migrations: upload the current files and run the installer or update again. The real cause of the first failure is in `storage/logs/php-error-*.log`. |
 | "This database already contains a MediFlow installation" | Use an empty database. The installer never overwrites hospital data. |
 | "That installer key is not correct" | Copy the key from the `KEY:` line of `storage/install-key.php` again. A new key is made if that file is deleted. |
 

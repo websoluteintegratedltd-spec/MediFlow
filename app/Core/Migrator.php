@@ -59,6 +59,17 @@ final class Migrator
         return array_diff_key($this->available(), $this->applied());
     }
 
+    /**
+     * MySQL error codes meaning "this change is already in place": table exists (1050), duplicate column (1060),
+     * duplicate index (1061), duplicate foreign key (1826), and "can't drop, doesn't exist" (1091).
+     * DDL auto-commits, so when a migration fails part-way the statements before the failure stay applied; each
+     * single ALTER/CREATE is all-or-nothing. Re-running the file must therefore skip exactly these, and nothing else.
+     */
+    private const ALREADY_APPLIED = [1050, 1060, 1061, 1091, 1826];
+
+    /** @var string[] statements skipped in the last run because they were already applied */
+    public array $skipped = [];
+
     /** @return string[] versions applied in this run */
     public function migrate(): array
     {
@@ -69,6 +80,12 @@ final class Migrator
                 try {
                     $this->pdo->exec($statement);
                 } catch (\PDOException $e) {
+                    if (in_array((int) ($e->errorInfo[1] ?? 0), self::ALREADY_APPLIED, true)) {
+                        // Left over from an earlier, interrupted run of this same migration: already in place.
+                        $this->skipped[] = basename($file) . ': ' . mb_substr(preg_replace('/\s+/', ' ', $statement), 0, 80);
+                        error_log('[MediFlow migrate] ' . basename($file) . ' — skipped, already applied: ' . $e->getMessage());
+                        continue;
+                    }
                     throw new RuntimeException('Migration ' . basename($file) . ' failed: ' . $e->getMessage(), 0, $e);
                 }
             }

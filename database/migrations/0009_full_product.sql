@@ -87,8 +87,14 @@ CREATE TABLE IF NOT EXISTS admissions (
     INDEX idx_adm_patient (patient_id, admitted_at),
     CONSTRAINT fk_adm_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE RESTRICT,
     CONSTRAINT fk_adm_ward FOREIGN KEY (ward_id) REFERENCES wards(id) ON DELETE RESTRICT,
-    CONSTRAINT fk_adm_bed FOREIGN KEY (bed_id) REFERENCES beds(id) ON DELETE SET NULL
+    CONSTRAINT fk_adm_bed FOREIGN KEY (bed_id) REFERENCES beds(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- MySQL 8 forbids ON DELETE SET NULL/CASCADE on a column used by a stored generated column (MariaDB allows it).
+-- Re-create the bed key as RESTRICT so tables left by an earlier, interrupted run of this migration are repaired too.
+-- (Beds are never deleted in MediFlow; they are taken out of service.)
+ALTER TABLE admissions DROP FOREIGN KEY fk_adm_bed;
+ALTER TABLE admissions ADD CONSTRAINT fk_adm_bed FOREIGN KEY (bed_id) REFERENCES beds(id) ON DELETE RESTRICT;
 
 -- A patient can have at most one open admission; enforced with a generated column + unique index.
 ALTER TABLE admissions

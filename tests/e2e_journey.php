@@ -59,11 +59,19 @@ T::ok($rec->login('receptionist@journey.test', $pw), 'receptionist signs in');
 $rec->submit('/patients/new', '/patients$', ['first_name' => 'Amaka', 'last_name' => 'Nwosu', 'sex' => 'female', 'date_of_birth' => '1988-02-14', 'phone' => '08030001111', 'email' => 'amaka@example.test']);
 $pid = (int) $db->value("SELECT id FROM patients WHERE first_name = 'Amaka' AND last_name = 'Nwosu'");
 T::ok($pid > 0, 'patient registered', $rec->flash());
-$rec->submit("/appointments/new?patient=$pid&doctor=$doctorId&date=$today", '/appointments$', ['slot' => '', 'time' => '23:30', 'minutes' => '15', 'type' => 'consultation', 'reason' => 'Headache and fever', 'outside_hours' => '1', 'department_id' => (string) $deptId]);
+// A booking later today needs time left in the day; late at night the journey uses a walk-in (checked in at once).
+$lateNight = (int) (new DateTimeImmutable('now', new DateTimeZone((string) (setting('hospital.timezone') ?: 'Africa/Lagos'))))->format('Hi') >= 2300;
+if (!$lateNight) {
+    $rec->submit("/appointments/new?patient=$pid&doctor=$doctorId&date=$today", '/appointments$', ['slot' => '', 'time' => '23:30', 'minutes' => '15', 'type' => 'consultation', 'reason' => 'Headache and fever', 'outside_hours' => '1', 'department_id' => (string) $deptId]);
+} else {
+    $rec->submit("/appointments/new?patient=$pid", '/appointments$', ['doctor_id' => (string) $doctorId, 'reason' => 'Headache and fever']);
+}
 $apptId = (int) $db->value('SELECT id FROM appointments WHERE patient_id = ? ORDER BY id DESC LIMIT 1', [$pid]);
-T::ok($apptId > 0, 'appointment booked', $rec->flash());
+T::ok($apptId > 0, $lateNight ? 'walk-in registered (late-night run)' : 'appointment booked', $rec->flash());
 
-$rec->post('/appointments/' . $apptId . '/status', ['status' => 'checked_in'], true);
+if (!$lateNight) {
+    $rec->post('/appointments/' . $apptId . '/status', ['status' => 'checked_in'], true);
+}
 T::ok($db->value('SELECT status FROM appointments WHERE id = ?', [$apptId]) === 'checked_in', 'patient checked in on arrival', $rec->flash());
 
 T::section('Nurse: triage');
