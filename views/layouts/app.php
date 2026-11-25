@@ -18,6 +18,7 @@ $nav = [
         ['/appointments/requests', 'Portal requests', 'clock', 'appointments.manage'],
         ['/consultations', 'My consultations', 'stethoscope', 'clinical.write'],
         ['/inpatients', 'Inpatients', 'bed', 'inpatient.view'],
+        ['/records', 'Records', 'file', 'records.view'],
         ['/lab', 'Laboratory', 'flask', 'lab.view'],
         ['/pharmacy', 'Pharmacy', 'pill', 'pharmacy.view'],
     ],
@@ -115,7 +116,7 @@ foreach ($nav as $items) {
           <span class="avatar" aria-hidden="true"><?= e(initials($user['first_name'], $user['last_name'])) ?></span>
           <span class="user-meta"><strong><?= e($user['first_name'] . ' ' . $user['last_name']) ?></strong><span><?= e($user['role_name']) ?></span></span>
         </a>
-        <form method="post" action="<?= e(url('/logout')) ?>">
+        <form method="post" action="<?= e(url('/logout')) ?>" data-offline-logout>
           <?= csrf_field() ?>
           <button type="submit" class="icon-btn" aria-label="Sign out" title="Sign out"><?= icon('logout') ?></button>
         </form>
@@ -154,3 +155,6 @@ foreach ($nav as $items) {
 <script src="<?= e(asset('js/app.js')) ?>" nonce="<?= e(nonce()) ?>"></script>
 </body>
 </html>
+<?php if (can('records.manage') && (string) setting('records.offline_drafts', '1') === '1'): // offline save-in-draft for the records department ?>
+<script src="<?= e(asset('js/records-offline.js')) ?>" nonce="<?= e(nonce()) ?>" data-user="<?= (int) $user['id'] ?>" data-base="<?= e(Request::basePath()) ?>"></script>
+<?php endif; ?>

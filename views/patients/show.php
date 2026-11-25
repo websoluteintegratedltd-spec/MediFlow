@@ -139,6 +139,24 @@ $id = (int) $p['id'];
   </section>
 <?php endif; ?>
 
+<?php if ($records !== null): ?>
+  <section class="card" style="margin-top:1rem" id="records" aria-labelledby="h-records">
+    <div class="card-head"><h2 id="h-records"><?= icon('file') ?> Records department</h2>
+      <span style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <?php if ($records['total'] > count($records['rows'])): ?><a class="btn btn-ghost btn-sm" href="<?= e(url('/records', ['patient' => $id])) ?>">All <?= (int) $records['total'] ?></a><?php endif; ?>
+        <?php if (can('records.manage') && $p['status'] !== 'archived'): ?><a class="btn btn-primary btn-sm" href="<?= e(url('/records/new', ['patient' => $id])) ?>"><?= icon('plus') ?> Add record</a><?php endif; ?>
+      </span></div>
+    <?php if (!$records['rows']): ?>
+      <p class="muted">No records filed for this patient.</p>
+    <?php else: ?>
+      <ul class="list"><?php foreach ($records['rows'] as $rec): ?>
+        <li><span><a href="<?= e(url('/records/' . (int) $rec['id'])) ?>"><strong><?= e($rec['title']) ?></strong></a><?= $rec['confidentiality'] === 'restricted' ? ' <span class="badge badge-warn">Restricted</span>' : '' ?><br>
+          <span class="small muted"><span class="mono"><?= e($rec['ref']) ?></span> · <?= e($rec['type_name']) ?> · <?= e($rec['record_date'] ?: fmt_datetime($rec['created_at'], false)) ?><?= (int) $rec['file_count'] ? ' · ' . (int) $rec['file_count'] . ' file' . ((int) $rec['file_count'] === 1 ? '' : 's') : '' ?></span></span></li>
+      <?php endforeach; ?></ul>
+    <?php endif; ?>
+  </section>
+<?php endif; ?>
+
 <?php if ($documents !== null): ?>
   <section class="card" style="margin-top:1rem" id="documents" aria-labelledby="h-docs">
     <h2 id="h-docs"><?= icon('file') ?> Documents</h2>

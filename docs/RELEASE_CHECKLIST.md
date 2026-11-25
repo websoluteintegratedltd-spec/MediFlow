@@ -2,6 +2,27 @@
 
 Status of **MediFlow 0.10.0 (release candidate)** against the master specification's definition of done, with the evidence for each item. Items marked **Pending** need real infrastructure or credentials that were not available during development. **1.0.0** should be tagged only when they are done.
 
+## 0.11.0 results (25 Nov 2026)
+
+New in 0.11.0: records department with offline save-in-draft. Fresh install (`localhost/MediFlow`, MariaDB 10.4):
+
+| Suite | Result |
+|---|---|
+| migration_resume | 13 / 13 |
+| e2e_journey | 44 / 44 |
+| accounts | 38 / 38 |
+| inpatient_insurance | 43 / 43 |
+| records (new) | 50 / 50 |
+| permission_matrix | 811 / 811 |
+| security_sweep | 350 / 350 |
+| paystack_verification | 15 / 15 |
+| crawl | 302 / 302 |
+| application error log | clean |
+| Offline round trip (headless Chrome, server unreachable) | form opened from cache, record queued, uploaded once after sign-in, cache cleared at sign-out |
+| a11y.php on records pages, 375 px layout | no findings, no horizontal scroll |
+
+Not yet run for 0.11.0: an upgrade of a 0.10.1 install with data, and a test on MySQL 8.
+
 ## 0.10.0 results (6 Nov 2026)
 
 New in 0.10.0: sign-in hub, patient self sign-up and email sign-in, email (server mail / SMTP), patient and staff password reset, emergency CLI admin reset, inpatients, insurance/HMO claims, letters and certificates.

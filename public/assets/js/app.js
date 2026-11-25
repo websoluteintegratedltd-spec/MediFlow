@@ -93,6 +93,10 @@
     });
   });
 
+  // Sign-in pages: drop the offline copy of the record form so the next person never sees the previous user's page.
+  // (Offline drafts stay in IndexedDB, encrypted, and are only offered to the user who wrote them.)
+  if (document.body.hasAttribute('data-clear-offline') && window.caches) { caches.delete('mf-pages-v1').catch(function () {}); }
+
   document.querySelectorAll('[data-print]').forEach(function (btn) { btn.addEventListener('click', function () { window.print(); }); });
 
   // Confirmation dialogs for destructive / important forms: <form data-confirm="Message">
