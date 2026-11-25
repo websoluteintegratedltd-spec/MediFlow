@@ -70,10 +70,26 @@ At the person's first visit, open their record. It shows **"Online registration 
 | Move or discharge | **Inpatients** → the admission. Doctors discharge with a summary, which becomes a printable discharge summary in the patient's portal. Beds go to "Being cleaned" until a nurse marks them available. |
 | Letters and certificates | Patient page → **Letters & certificates**: referral letters, medical certificates, sick notes, medical reports. Issued documents can't be edited; revoke and reissue to correct one. |
 | Bill an insurer | Open the issued invoice → **Claim from insurer**. The patient then owes only their share. Record the insurer's approval or rejection and their payment on the claim. **Insurance / HMO → Export claims (CSV)** produces a file to send to the insurer. |
+| Records department | **Records**: case-note files, births, deaths, consent forms, incoming referrals, medico-legal records, correspondence, administrative records and your own types (**Record types**). Attach PDFs, images, Word, Excel, text or CSV files (15 MB each, 10 per record). **Save draft** keeps a record unfinished; **Save and file record** files it. Edits keep the previous version in the record's **History**. **Restricted** records are visible to the records department only. Deleting moves a record to **Trash** (with a reason) where it can be restored; only Super Administrators can delete permanently, by typing the record number. |
+| Working without internet | On a records form, saving while the connection is down keeps the record on that device, encrypted, and it uploads automatically when the connection returns (see "Records offline" below). |
 | Patient information request | **Information requests**, or log one from the patient page. Due dates follow your setting. |
 | Data-protection incident | **Data protection → Breach register**. Any staff member can report one from **My account**. |
 | Who did what | **Audit log** (filter by person, action and date). **Verify integrity** proves nothing was altered or removed. |
 | Reports | **Reports**: revenue by day (by payment method, including insurance), payments received, outstanding invoices, patient registrations, appointments by doctor, consultations by clinician, laboratory workload, medicines dispensed, inventory valuation, staff activity. CSV export needs `reports.export`. |
+
+### Records offline
+
+- **Who:** staff who can create records (Records Officer, Super Administrator, or any role given `records.manage`). Turn it off with the setting `records.offline_drafts` = `0`.
+- **Needs HTTPS.** Browsers only allow offline storage on secure sites. Without HTTPS the forms still work online.
+- **How it works:**
+  - while someone types, the form is kept on the device every second or so, so a dropped connection or a closed tab loses nothing;
+  - **Save draft** / **Save and file record** while offline puts the record in **Saved on this device** (on the Records page and the New record form). It uploads by itself when the connection returns, or with **Upload now**;
+  - the **New record** form opens without a connection once it has been opened online on that device. Other pages need a connection.
+- **Safety:**
+  - the copy on the device is encrypted with a key that the browser creates for that staff member and cannot export; only that person's sign-in uploads it;
+  - an upload that is repeated after a broken connection never creates a second record;
+  - if someone else changed the record in the meantime, the upload is stopped and marked **Changed on the server**, so nobody's changes are overwritten silently.
+- **Signing out** with records still on the device shows a warning. They stay encrypted on the device and upload the next time the same person signs in there. On shared computers, anyone using the same browser profile can see that unsent records exist, but not what they contain.
 
 ## 4. Good practice
 

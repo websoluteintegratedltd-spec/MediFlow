@@ -13,6 +13,7 @@ use MediFlow\Controllers\PharmacyController;
 use MediFlow\Controllers\PortalAdminController;
 use MediFlow\Controllers\PortalController;
 use MediFlow\Controllers\PrivacyController;
+use MediFlow\Controllers\RecordController;
 use MediFlow\Controllers\ReportController;
 use MediFlow\Controllers\ClinicalController;
 use MediFlow\Controllers\ConsultationController;
@@ -224,6 +225,25 @@ $router->group(['auth'], function ($r) {
 
     // Inpatient care
     $r->get('/inpatients', [InpatientController::class, 'board'], ['perm:inpatient.view']);
+    // Records department (offline drafts upload through /records/sync)
+    $r->get('/records', [RecordController::class, 'index'], ['perm:records.view']);
+    $r->get('/records/new', [RecordController::class, 'create'], ['perm:records.manage']);
+    $r->post('/records', [RecordController::class, 'store'], ['perm:records.manage']);
+    $r->get('/records/export', [RecordController::class, 'export'], ['perm:records.view']);
+    $r->get('/records/types', [RecordController::class, 'types'], ['perm:records.manage']);
+    $r->post('/records/types', [RecordController::class, 'saveType'], ['perm:records.manage']);
+    $r->post('/records/types/{id}', [RecordController::class, 'saveType'], ['perm:records.manage']);
+    $r->get('/records/sync/token', [RecordController::class, 'token'], ['perm:records.manage']);
+    $r->post('/records/sync', [RecordController::class, 'sync'], ['perm:records.manage']);
+    $r->get('/records/{id}', [RecordController::class, 'show'], ['perm:records.view']);
+    $r->get('/records/{id}/edit', [RecordController::class, 'edit'], ['perm:records.manage']);
+    $r->post('/records/{id}', [RecordController::class, 'update'], ['perm:records.manage']);
+    $r->post('/records/{id}/delete', [RecordController::class, 'delete'], ['perm:records.manage']);
+    $r->post('/records/{id}/restore', [RecordController::class, 'restore'], ['perm:records.manage']);
+    $r->post('/records/{id}/purge', [RecordController::class, 'purge'], ['perm:records.purge']);
+    $r->get('/records/{id}/files/{file}', [RecordController::class, 'download'], ['perm:records.view']);
+    $r->post('/records/{id}/files/{file}/delete', [RecordController::class, 'removeFile'], ['perm:records.manage']);
+
     $r->get('/inpatients/discharged', [InpatientController::class, 'discharged'], ['perm:inpatient.view']);
     $r->get('/inpatients/wards', [InpatientController::class, 'wards'], ['perm:wards.manage']);
     $r->post('/inpatients/wards', [InpatientController::class, 'saveWard'], ['perm:wards.manage']);

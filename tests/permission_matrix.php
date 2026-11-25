@@ -44,6 +44,7 @@ $params = [
     '/departments/{id}' => $first('SELECT MIN(id) FROM departments'),
     '/inpatients/{id}' => $first('SELECT MIN(id) FROM admissions'), '/letters/{id}' => $first('SELECT MIN(id) FROM clinical_documents'),
     '/insurance/claims/{id}' => $first('SELECT MIN(id) FROM claims'), '/system/updates/{id}' => $first('SELECT MIN(id) FROM update_runs'),
+    '/records/{id}' => $first("SELECT MIN(id) FROM records WHERE status = 'active' AND confidentiality = 'normal'"),
     '/patients/{id}/documents/{doc}' => '', '{slug}' => 'privacy', '{kind}' => '',
 ];
 $resolve = static function (string $path) use ($params): ?string {

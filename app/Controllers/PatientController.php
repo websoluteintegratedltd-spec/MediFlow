@@ -78,6 +78,7 @@ final class PatientController extends Controller
             'consents'     => can('patients.edit') ? \MediFlow\Privacy\Consents::current((int) $patient['id']) : null,
             'consentLog'   => can('patients.edit') ? \MediFlow\Privacy\Consents::history((int) $patient['id']) : [],
             'maxUpload'    => (new DocumentService())->maxBytes(),
+            'records'      => can('records.view') ? \MediFlow\Records\RecordService::search(['patient' => (int) $patient['id']], 1, 10) : null,
         ]);
     }
 

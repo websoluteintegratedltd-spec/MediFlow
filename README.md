@@ -27,6 +27,7 @@ configuration, users, documents, audit log and backups. There is no shared patie
 | 10 Sign-in hub, patient self sign-up and email sign-in, email (server mail / SMTP), password resets, emergency admin reset, inpatients (wards, beds, admissions, discharge, nightly billing), insurance/HMO claims, letters and certificates | **Release candidate (v0.10.0)**: 1.0.0 after the live checks in `docs/RELEASE_CHECKLIST.md` |
 
 ## Documentation
+| 11 Records department (all record types, files, drafts, version history, restricted records, trash and permanent delete) with offline save-in-draft that uploads on reconnect | **v0.11.0** |
 
 | For | Document |
 |---|---|

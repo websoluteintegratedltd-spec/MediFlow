@@ -158,3 +158,18 @@ The run's log names the two backup files. With file-manager or SSH access:
   - The migrator now finishes an interrupted migration: it skips only statements whose object already exists (MySQL errors 1050/1060/1061/1091/1826), logs them to `storage/logs`, and runs the rest.
   - `tests/migration_resume.php` interrupts every migration halfway and checks that it completes.
 - **If an install failed this way:** replace the files with the 0.10.1 package (or at least `app/Core/Migrator.php` and `database/migrations/0009_full_product.sql`) and run the installer again with the same database. It continues where it stopped. You don't need to empty the database.
+
+## 0.11.0 — records department with offline drafts
+
+- **New:** **Records** (sidebar → Patient care) for every kind of hospital record:
+  - case-note files, births, deaths, consents, incoming referrals, medico-legal, correspondence, administrative and hospital-defined types;
+  - attachments (PDF, images, Word, Excel, text, CSV), download and view, drafts, version history, restricted records;
+  - trash with restore, permanent delete for Super Administrators, search and CSV export;
+  - a Records section on each patient page.
+- **Offline save-in-draft:** on HTTPS sites, records typed while the connection is down are kept encrypted on the device and upload automatically when it returns, never twice, and never over someone else's newer changes. See `ADMIN_MANUAL.md` → "Records offline".
+- **Database:** migration `0010_records_department.sql` (4 new tables, 3 permissions, 1 setting). It only adds things and can be run again safely.
+- **Permissions:** Records Officer can view and manage records. Administrator, doctor and nurse can view them. Super Administrator can also delete permanently. Custom roles get nothing new; grant `records.view` / `records.manage` under **Roles & permissions**.
+- **Tested:**
+  - `tests/records.php` (50 checks) and the full suite on a fresh install;
+  - the offline round trip in headless Chrome with the server unreachable: the form opened from the cache, the record was queued, then uploaded once after sign-in, and sign-out cleared the cached form;
+  - accessibility checks and 375 px layout on all records pages.

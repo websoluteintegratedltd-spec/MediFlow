@@ -35,6 +35,9 @@ When MediFlow shows an error page with a **reference code**, find that code in `
 | "You do not have permission" (403) | As above. The access attempt is recorded in the audit log. |
 | Cannot verify a lab result | The person who entered a result cannot verify it. A second authorised person must. |
 | A prescription stays in the pharmacy queue | Not every line has been dispensed in full. Dispense the rest, or tick "This completes the prescription". |
+| "Saved on this device" never appears / records form does not open offline | Offline drafts need HTTPS (or `localhost`) and a current browser, and the **New record** form must have been opened online on that device once. Check that `records.offline_drafts` is `1`. |
+| A record saved offline shows "Needs attention" or "Changed on the server" | **Open** it from **Saved on this device**: the reason is shown above the form (for example an unknown patient number). Fix it and save again. "Changed on the server" means someone edited the record meanwhile: compare with the current record before saving, because saving replaces their version (the old one stays in the record's History). |
+| Records saved offline do not upload | The person who wrote them must be signed in on that device. "Sign in again to upload" in the panel means the session ended; sign in and they upload within a minute, or press **Upload now**. |
 | Uploads fail | The file is larger than `upload_max_filesize` / `post_max_size`, or it is not an allowed type. |
 | Times look wrong | Check the hospital time zone in **Hospital settings**. Times are stored in UTC and shown in that zone. |
 | Paystack button missing | Paystack is not enabled or configured (Super Administrator → Payment settings), or the currency is not supported. |

@@ -1,7 +1,7 @@
 <?php use MediFlow\Core\Config; ?><!doctype html>
 <html lang="en">
 <head><?php MediFlow\Core\View::partial('head', ['pageTitle' => $pageTitle ?? '']); ?></head>
-<body>
+<body data-clear-offline>
 <a class="skip-link" href="#main">Skip to main content</a>
 <div class="auth-page">
   <section class="auth-hero" aria-hidden="true">

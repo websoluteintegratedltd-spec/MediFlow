@@ -58,6 +58,8 @@ These are functional tests by the developer, not an independent penetration test
 
 ## Known limitations
 
+- **Records saved offline stay on the device until they upload.** They are encrypted (AES-GCM, non-extractable per-user browser key), which protects them from anyone reading the browser's files directly. They are not protected from someone who can run code in MediFlow's pages in that browser profile. Only the person who wrote them is offered them, and only their sign-in uploads them. Hospitals that use shared computers should give each person their own browser profile, or turn the feature off (`records.offline_drafts` = `0`).
+
 - MFA setup shows a setup key and an `otpauth://` link, but no QR code. Generating QR codes needs a library that has not been added yet.
 - The root `.htaccess` is installation data, so updates do not change it. Installations created before v0.8.0 should add `bin` to the deny rule by hand (see `UPDATES.md`). `bin/*.php` also refuses to run outside the command line.
 - Copies of the database made by the updater and the pre-restore safety copy (`storage/backups/db-*.sql.gz`) are compressed but **not encrypted**. They stay on the server, which already holds the live database. Delete them once they are no longer needed.
